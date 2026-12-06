@@ -36,7 +36,8 @@ The shared TOML contains team choices. The ignored local TOML holds machine
 identity, an optional state home and references to secrets. The
 loader reads shared values first and overlays known local values. The
 `machine` and `secrets` tables, `herdr.session`, and the memory server, key
-reference and Cloud opt-in belong only to the local layer. Shell initialization excludes the secrets table. Declare only inputs
+reference, Cloud opt-in and notification destinations belong only to the
+local layer. Shell initialization exports only its named environment settings. Declare only inputs
 that cannot be derived. The loader computes the root and cache paths and
 prints shell-quoted exports.
 The agent adapters use their respective native configuration formats.
@@ -47,9 +48,10 @@ Feature branches and change requests carry changes to the project's default
 branch. Each project determines its review and merge rules. Refresh fetches
 origin and preflights the sandbox root and exactly one selected group. It
 fast-forwards default branch checkouts and can switch back to the default
-branch after it proves a task's changes have been integrated. It retains
-the local feature branch. If the default branch is held elsewhere, Git needs
-that worktree to release the branch before it can be used in another group.
+branch after it proves a task's changes have been integrated. It removes the
+local task branch by default. Teams can retain branches through the Git
+policy. If the default branch is held elsewhere, Git needs that worktree to
+release the branch before it can be used in another group.
 
 Clean and close check every registered checkout in the target workspace.
 They verify Git state and preservation in fetched origin refs or the
@@ -98,3 +100,17 @@ Memory says what was true or decided at the time. Git, the code and
 `AGENTS.md` say what holds now. Move a lesson that should always apply into
 `AGENTS.md`. A bank name is a label for organizing memory. The server and its
 keys decide who can read it.
+
+## Optional user integrations
+
+The notification module uses project or user hooks for the chosen agents and
+keeps delivery destinations local. The MCP module renders each shared server
+in the native project formats. The user chooses approvals and completes OAuth
+in the relevant CLI.
+[Notifications](../modules/notify/MODULE.md) · [MCP](../modules/mcp/MODULE.md)
+
+The forge module scopes project calls to one repository and leaves login to
+the user. An optional Git include supplies an identity for Git directories
+inside the sandbox. The custom command module describes how to add an
+executable or an explicitly sourced Bash function.
+[Forge](../modules/forge/MODULE.md) · [Sandbox command](../modules/sandbox-command/MODULE.md)

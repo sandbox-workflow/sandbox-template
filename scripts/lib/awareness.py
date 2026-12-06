@@ -12,6 +12,7 @@ import sys
 from urllib.parse import urlsplit
 
 from config import AGENTS, cli, load_config, sandbox_root
+from forge import is_gitea_cli
 from workspaces import atomic_write, current_group, current_workspace, manifests
 
 CLIS = {
@@ -208,6 +209,13 @@ def forge_hosts(path):
 def discover(path):
     home = Path.home()
     clis = {name: check_cli(name, args) for name, args in CLIS.items()}
+    gt = shutil.which("gt")
+    if gt is None:
+        clis["gt"] = {"installed": False, "version": None}
+    elif is_gitea_cli(gt):
+        clis["gt"] = check_cli("gt", ["version"])
+    else:
+        clis["gt"] = {"installed": False, "version": None, "reason": "gt on PATH is not Gitea CLI"}
     return {
         "os": platform.system(), "wsl": is_wsl(), "shell": os.environ.get("SHELL"),
         "clis": clis,

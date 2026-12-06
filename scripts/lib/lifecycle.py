@@ -9,6 +9,7 @@ import tempfile
 
 from claude_settings import write_project_settings
 from config import cli, load_config, sandbox_root, SandboxError
+from mcp import sync_project_mcp
 from memory import follow_lifecycle
 from workspaces import (
     MANIFEST, ancestor, atomic_write, branch_valid, canonical_repo, clean_checkout,
@@ -140,6 +141,7 @@ def workspace_new(root, config, args):
         text = re.sub(r"\{\{(\w+)\}\}", lambda match: fields[match[1]], template)
         atomic_write(workspace / "AGENTS.md", text)
         write_project_settings(workspace, config)
+        sync_project_mcp(root, config, workspace)
         group.mkdir()
         (workspace / "tmp").mkdir()
     except (OSError, ValueError, KeyError, SandboxError):
@@ -261,7 +263,7 @@ def refresh_plan(path, config, *, root_checkout):
     if local == branch:
         if not ancestor(path, "HEAD", target):
             raise SandboxError(f"{path}: cannot fast-forward {branch}")
-        return branch, target, False
+        return branch, target, False, None
     if root_checkout:
         raise SandboxError(f"{path}: the sandbox root must be on {branch} to refresh")
     if not integrated(path, target):
@@ -270,7 +272,8 @@ def refresh_plan(path, config, *, root_checkout):
         raise SandboxError(f"{path}: default branch {branch} is checked out elsewhere")
     if ref_exists(path, "refs/heads/" + branch) and not ancestor(path, branch, target):
         raise SandboxError(f"{path}: cannot fast-forward existing local branch {branch}")
-    return branch, target, True
+    merged = (local, output(path, "rev-parse", "HEAD")) if local and config["git"]["delete_merged_branch"] else None
+    return branch, target, True, merged
 
 
 def workspace_refresh(root, config, cwd, args):
@@ -288,16 +291,24 @@ def workspace_refresh(root, config, cwd, args):
         fetch(repository)
     plans = [(path, *refresh_plan(path, config, root_checkout=path == root))
              for path in [root, *(checkout for checkout, _ in checkouts)]]
-    for path, branch, target, switch in plans:
+    for path, branch, target, switch, merged in plans:
         print(f"{path}: {'switch to ' if switch else 'fast-forward '}{branch}")
+        if merged:
+            print(f"{path}: delete integrated local branch {merged[0]} after the switch")
         if args.action == "apply":
             clean_checkout(path)
+            if merged and output(path, "rev-parse", "HEAD") != merged[1]:
+                raise SandboxError(f"{path}: the task branch moved during refresh. Inspect the group again.")
             if switch:
                 if ref_exists(path, "refs/heads/" + branch):
                     git(path, "switch", "--no-overwrite-ignore", branch)
                 else:
                     git(path, "switch", "--no-overwrite-ignore", "-c", branch, "--track", target)
             git(path, "merge", "--ff-only", "--no-overwrite-ignore", target)
+            if merged:
+                current = git(path, "rev-parse", "--verify", "refs/heads/" + merged[0], check=False)
+                if current.stdout.strip() == merged[1]:
+                    git(path, "branch", "-D", "--", merged[0])
 
 
 def parse(command, argv):

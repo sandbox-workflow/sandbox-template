@@ -5,6 +5,7 @@ import shutil
 from claude_settings import sync_project_hooks
 from config import SCRIPT_ROOT, SandboxError, cli, load_config
 from dotfiles import link, warn_missing_hooks
+from mcp import sync_project_mcp
 from memory import follow_lifecycle, warn_not_ready
 from workspaces import directory, sandbox_lock, write_json
 
@@ -43,6 +44,7 @@ def main():
         if config["modules"]["skills"]:
             sync_skills(root)
         sync_project_hooks(root, config)
+        sync_project_mcp(root, config)
         follow_lifecycle(root, config)
         if args.link_dotfiles or args.unlink_dotfiles:
             link(root, config, import_existing=args.import_existing, unlink=args.unlink_dotfiles)

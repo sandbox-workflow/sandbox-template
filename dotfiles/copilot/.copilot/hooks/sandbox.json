@@ -39,6 +39,25 @@
         "type": "command",
         "bash": "@SANDBOX_HOOK_COMMAND@ copilot memory-stop",
         "timeoutSec": 60
+      },
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot notify-stop",
+        "timeoutSec": 6
+      }
+    ],
+    "notification": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot notify-notification",
+        "timeoutSec": 6
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot notify-failure",
+        "timeoutSec": 6
       }
     ]
   }

@@ -19,6 +19,7 @@ from urllib.parse import quote, urlsplit
 import urllib.request
 
 from config import AGENTS, SandboxError, cli, load_config, memory_agents, sandbox_root, state_home
+from local_secret import read_private, resolve_secret
 from workspaces import manifests, sandbox_lock, write_json
 
 DISABLE_VARS = ("SANDBOX_MEMORY_DISABLED", "HINDSIGHT_DISABLE_HOOKS")
@@ -28,7 +29,6 @@ BUDGETS = ("low", "mid", "high")
 MAX_RECALL_TOKENS = 4000
 MAX_NOTE_BYTES = 64 * 1024
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
-ENV_REFERENCE = re.compile(r"env:([A-Za-z_][A-Za-z0-9_]*)\Z")
 SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 # The client process gets this allowlist and no other inherited variables.
 CHILD_ENV = ("PATH", "LANG", "LC_ALL", "NODE_EXTRA_CA_CERTS")
@@ -87,34 +87,10 @@ def check_settings(config):
     return server_url(memory)
 
 
-def read_private(path, label):
-    try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    except OSError as error:
-        raise SandboxError(f"Cannot read {label} ({error.strerror})") from None
-    with os.fdopen(fd, "rb") as stream:
-        info = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-                or stat.S_IMODE(info.st_mode) & 0o077):
-            raise SandboxError(f"{label} must be a user-owned regular file without group or other access")
-        return stream.read()
-
-
 def resolve_key(reference):
-    """Read the API key. Errors never repeat the reference, which may be a pasted key."""
     if not reference:
         return ""
-    variable = ENV_REFERENCE.match(reference)
-    if variable:
-        key = os.environ.get(variable[1], "")
-    elif reference.startswith("file:/"):
-        try:
-            key = read_private(reference.removeprefix("file:"), "The memory.api_key file").decode()
-        except UnicodeError:
-            key = ""
-    else:
-        raise SandboxError("memory.api_key must be a reference: env:NAME or file:/absolute/path")
-    key = key.strip()
+    key = resolve_secret(reference, "memory.api_key")
     if not re.fullmatch(r"[!-~]+", key):
         raise SandboxError("The memory.api_key reference resolves to an empty or invalid key")
     return key

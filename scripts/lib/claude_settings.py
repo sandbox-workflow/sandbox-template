@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import stat
 
-from config import SandboxError, cli, load_config, memory_agents, sandbox_root
+from config import SandboxError, cli, load_config, memory_agents, notify_backends, sandbox_root
 from workspaces import atomic_write, directory, manifests, read_json, sandbox_lock, write_json
 
 SETTINGS = ".claude/settings.json"
@@ -15,6 +15,9 @@ HOOKS = (
     ("SessionStart", "memory-session-start", "memory", 15),
     ("UserPromptSubmit", "memory-prompt", "memory", 15),
     ("Stop", "memory-stop", "memory", 60),
+    ("Stop", "notify-stop", "notify", 6),
+    ("StopFailure", "notify-failure", "notify", 6),
+    ("Notification", "notify-notification", "notify", 6),
 )
 EVENTS = tuple(dict.fromkeys(event for event, *_ in HOOKS))
 STAMP = " # sandbox-template workspace hook"
@@ -56,8 +59,12 @@ def wanted_hooks(config, *, root=False):
     """Return managed groups per event. The root file carries its other hooks itself."""
     wanted = {}
     for event, action, module, timeout in HOOKS:
-        enabled = ("claude" in memory_agents(config) if module == "memory" else
-                   not root and "claude" in config["agents"]["enabled"] and config["modules"][module])
+        if module == "memory":
+            enabled = "claude" in memory_agents(config)
+        elif module == "notify":
+            enabled = "claude" in config["agents"]["enabled"] and notify_backends(config)
+        else:
+            enabled = not root and "claude" in config["agents"]["enabled"] and config["modules"][module]
         if enabled:
             wanted.setdefault(event, []).append(handler_group(event, action, timeout, root=root))
     return wanted

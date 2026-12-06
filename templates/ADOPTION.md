@@ -6,7 +6,7 @@
 - Enabled agents:
 
 For every row record `adopted`, `customized`, `not adopted`, or `deferred`.
-Include a reason even for skipped or planned features. Record the template
+Include a reason even for skipped or deferred features. Record the template
 version for each row so independent module updates remain traceable. Keep
 local paths and secret values in machine-local notes.
 
@@ -40,10 +40,11 @@ local paths and secret values in machine-local notes.
 | Hindsight server, key reference, bank prefix and Cloud decision | | | | |
 | Memory client pin, hooks per agent and what may be stored | | | | |
 | Built-in provider memory turned off (Claude Code, Codex CLI, Copilot CLI) | | | | |
-| Notifications | | | | |
-| MCP configuration | | | | |
-| Forge helpers | | | | |
-| Sandbox command | | | | |
+| Notification backends, excerpt policy, language and hooks per CLI | | | | |
+| MCP servers and verified discovery, approval and login per CLI | | | | |
+| Forge CLI, repository scoping and user login | | | | |
+| Optional sandbox Git identity and removal | | | | |
+| User-defined commands, caller-shell effects and tests | | | | |
 
 ## Follow-up
 

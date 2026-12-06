@@ -9,7 +9,7 @@ import stat
 import subprocess
 import sys
 
-from config import AGENTS, SandboxError, memory_agents, state_home
+from config import AGENTS, SandboxError, memory_agents, notify_backends, state_home
 from workspaces import atomic_write, directory, read_json, write_json
 
 FILES = {
@@ -53,6 +53,8 @@ def rule_text(template, root, config):
 
 def hook_enabled(config, agent, command):
     action = command.split()[-1]
+    if action.startswith("notify-"):
+        return bool(notify_backends(config))
     if action.startswith("memory-"):
         return agent in memory_agents(config)
     return config["modules"]["guardrails" if action == "pre-tool" else "environment"]
@@ -137,7 +139,8 @@ def warn_missing_hooks(root, config):
             installed = {command for data in settings for command in hook_commands(data, agent, event)}
             for command in hook_commands(expected, agent, event):
                 if command not in installed:
-                    missing.append(event + (" memory" if command[-1].startswith("memory-") else ""))
+                    module = command[-1].split("-")[0]
+                    missing.append(event + (f" {module}" if module in {"memory", "notify"} else ""))
         if missing:
             print(f"Warning: {name} sandbox user hooks are missing ({', '.join(missing)}). "
                   "Enable modules.dotfiles and run setup.sh --link-dotfiles, or install the "

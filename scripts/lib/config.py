@@ -6,9 +6,12 @@ import shlex
 import stat
 import sys
 import tomllib
+from urllib.parse import urlsplit
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[2]
 SLUG = re.compile(r"[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*\Z")
+ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+NOTIFY_REMOTE = ("discord", "slack", "webhook", "ntfy")
 AGENTS = ("claude", "codex", "copilot")
 MODULES = {
     "core": True, "workspaces": True, "guardrails": True, "environment": True,
@@ -38,7 +41,11 @@ DEFAULTS = {
         "terraform_destroy": False, "kubectl_namespace_delete": False,
         "docker_system_prune_all": False,
     },
-    "git": {"default_branch": "main", "merge_policy": "change-request"},
+    "git": {"default_branch": "main", "merge_policy": "change-request",
+            "allow_author_merge": False, "delete_merged_branch": True},
+    "notify": {"backends": [], "destinations": dict.fromkeys(NOTIFY_REMOTE, "")},
+    "mcp": {"servers": {}},
+    "forge": {"type": "none", "host": "", "identity": {"name": "", "email": ""}},
     "herdr": {"session": "", "export_session": False, "ask_before_launch": True,
               "recommended_sessions": 2, "max_sessions": 4},
     "delegation": {"claude_snapshot_max_age_seconds": 900, "copilot_sdk": False},
@@ -57,7 +64,7 @@ CACHE_VARS = {
 
 
 LOCAL_ONLY = {"machine", "secrets", "herdr.session", "memory.server_url", "memory.api_key",
-              "memory.allow_cloud"}
+              "memory.allow_cloud", "notify.destinations"}
 
 
 class SandboxError(Exception):
@@ -96,12 +103,19 @@ def apply_layer(current, data, *, local, prefix=""):
         name = prefix + key
         if not local and name in LOCAL_ONLY:
             raise SandboxError(f"{name} belongs in sandbox.local.toml only")
+        if name == "mcp.servers":
+            if local:
+                raise SandboxError("mcp.servers belongs in config/sandbox.toml only")
+            merged[key] = validate_mcp(value)
+            continue
         if local and name == "secrets":
             if not isinstance(value, dict):
                 raise SandboxError("secrets must be a TOML table")
             merged[key] = value
             continue
         if key not in current:
+            if prefix in {"modules.", "notify.", "notify.destinations.", "mcp.", "forge.", "forge.identity."}:
+                raise SandboxError(f"Unsupported key in {prefix.rstrip('.')}")
             print(f"Warning: unknown sandbox configuration key {name}", file=sys.stderr)
             continue
         expected = current[key]
@@ -127,7 +141,10 @@ def read_local(path):
         if (not stat.S_ISREG(mode.st_mode) or stat.S_IMODE(mode.st_mode) != 0o600
                 or mode.st_uid != os.geteuid()):
             raise SandboxError("sandbox.local.toml must be a user-owned regular file with mode 0600")
-        return tomllib.load(stream)
+        try:
+            return tomllib.load(stream)
+        except tomllib.TOMLDecodeError:
+            raise SandboxError("sandbox.local.toml contains invalid TOML") from None
 
 
 def load_config(root):
@@ -162,7 +179,77 @@ def load_config(root):
         raise SandboxError("workspaces.maintenance_workspace must be a lowercase slug")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", ws["db_suffix_prefix"]):
         raise SandboxError("workspaces.db_suffix_prefix must be a database identifier prefix")
+    backends = config["notify"]["backends"]
+    if (set(backends) - {*NOTIFY_REMOTE, "desktop", "none"}
+            or len(set(backends)) != len(backends) or ("none" in backends and len(backends) > 1)):
+        raise SandboxError("notify.backends must select distinct backends or none alone")
+    forge = config["forge"]
+    if forge["type"] not in {"github", "gitlab", "gitea", "none"}:
+        raise SandboxError("forge.type must be github, gitlab, gitea or none")
+    if forge["type"] != "none" and not re.fullmatch(
+            r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[1-9][0-9]{0,4})?", forge["host"]):
+        raise SandboxError("forge.host must be a hostname with an optional port")
+    identity = forge["identity"]
+    if (bool(identity["name"]) != bool(identity["email"]) or
+            any(char in identity["name"] for char in "<>") or
+            (identity["email"] and not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+", identity["email"]))):
+        raise SandboxError("Set forge.identity.name and forge.identity.email together with a valid email")
     return config
+
+
+def validate_mcp(servers):
+    if not isinstance(servers, dict):
+        raise SandboxError("mcp.servers must be a table of server definitions")
+    for name, server in servers.items():
+        if not SLUG.fullmatch(name) or not isinstance(server, dict):
+            raise SandboxError("MCP servers must be tables with lowercase slug names")
+        if server.keys() & {"agents", "tools", "enabled_tools", "disabled_tools"}:
+            raise SandboxError(f"MCP server {name}: shared servers must have the same selection "
+                               "and tools for Claude Code and Copilot CLI")
+        transport = server.get("type", "http")
+        allowed = {"type", "url", "headers"} if transport == "http" else {"type", "command", "args", "env_vars"}
+        if transport not in ("http", "stdio") or server.keys() - allowed:
+            raise SandboxError(f"MCP server {name}: use HTTP OAuth, env-only HTTP headers, or stdio with env_vars")
+        if transport == "http":
+            if not valid_mcp_url(server.get("url")):
+                raise SandboxError(f"MCP server {name}: use an HTTPS endpoint without credentials, query or fragment")
+            headers = server.get("headers", {})
+            if not isinstance(headers, dict) or any(
+                not re.fullmatch(r"[A-Za-z0-9-]+", key) or not isinstance(value, str)
+                or not value.startswith("env:") or not ENV_NAME.fullmatch(value[4:])
+                for key, value in headers.items()
+            ) or len({key.lower() for key in headers}) != len(headers):
+                raise SandboxError(f"MCP server {name}: headers must map distinct names to env:NAME references")
+        else:
+            command, args, variables = server.get("command"), server.get("args", []), server.get("env_vars", [])
+            if (not plain_mcp_text(command) or not command or not isinstance(args, list)
+                    or not all(plain_mcp_text(arg) for arg in args)
+                    or not isinstance(variables, list)
+                    or not all(isinstance(var, str) and ENV_NAME.fullmatch(var) for var in variables)):
+                raise SandboxError(f"MCP server {name}: use a command, public args and named env_vars")
+    return servers
+
+
+def plain_mcp_text(value):
+    return isinstance(value, str) and not re.search(r"[\x00-\x1f\x7f$]", value)
+
+
+def valid_mcp_url(value):
+    if not plain_mcp_text(value) or re.search(r"[\s?#\\]", value):
+        return False
+    try:
+        url = urlsplit(value)
+        return (url.scheme == "https" or
+                (url.scheme == "http" and url.hostname in {"localhost", "127.0.0.1", "::1"})) and (
+            bool(url.hostname) and url.port != 0 and url.username is None and url.password is None)
+    except ValueError:
+        return False
+
+
+def notify_backends(config):
+    if not config["modules"]["notify"]:
+        return []
+    return [backend for backend in config["notify"]["backends"] if backend != "none"]
 
 
 def state_home(config):

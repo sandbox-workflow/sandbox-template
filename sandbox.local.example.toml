@@ -12,7 +12,8 @@ environment_name = "dev"
 # api_key = "env:MY_HINDSIGHT_KEY" # Or "file:/absolute/path" to an owner-only file. Never the key itself.
 # allow_cloud = true # Only to send memories to Hindsight Cloud on purpose.
 
-[secrets]
-# Reserved for modules adopted later. The sandbox does not export these values.
-# webhook_url = "https://example.com/hooks/local"
-# source = "your-local-secret-provider"
+[notify.destinations]
+# discord = "env:SANDBOX_DISCORD_WEBHOOK"
+# slack = "file:/absolute/path/to/owner-only-webhook"
+# webhook = "env:SANDBOX_GENERIC_WEBHOOK"
+# ntfy = "env:SANDBOX_NTFY_TOPIC_URL"

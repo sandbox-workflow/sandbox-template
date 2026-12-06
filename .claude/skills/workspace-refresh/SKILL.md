@@ -10,6 +10,7 @@ root and every selected checkout, then run the same command with
 
 The script refreshes origin and checks cleanliness and preservation. It
 fast-forwards the default branch and moves integrated task checkouts back
-to the default branch. Existing local branches stay available.
+to the default branch. Review the planned local branch deletions when
+the sandbox Git policy enables them.
 
-<!-- Sandbox skill source: c84881f7ea90017bb7dd7fa8db627568950d50c4f249c54ff5e0031aa9e65289 -->
+<!-- Sandbox skill source: 9cdcea8919cc523b3cfb0a4ea28e326f068f3b0c00f7d9c385b91082888a3b6a -->
