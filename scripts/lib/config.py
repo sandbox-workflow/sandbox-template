@@ -39,6 +39,9 @@ DEFAULTS = {
         "docker_system_prune_all": False,
     },
     "git": {"default_branch": "main", "merge_policy": "change-request"},
+    "herdr": {"session": "", "export_session": False, "ask_before_launch": True,
+              "recommended_sessions": 2, "max_sessions": 4},
+    "delegation": {"claude_snapshot_max_age_seconds": 900, "copilot_sdk": False},
     "modules": MODULES,
     "machine": {"environment_name": "", "state_home": ""},
 }
@@ -85,7 +88,7 @@ def apply_layer(current, data, *, local, prefix=""):
     merged = current.copy()
     for key, value in data.items():
         name = prefix + key
-        if not local and name in {"machine", "secrets"}:
+        if not local and name in {"machine", "secrets", "herdr.session"}:
             raise SandboxError(f"{name} belongs in sandbox.local.toml only")
         if local and name == "secrets":
             if not isinstance(value, dict):
@@ -131,6 +134,13 @@ def load_config(root):
     for agent in AGENTS:
         if agents[agent]["launch_mode"] not in {"normal", "bypass"}:
             raise SandboxError(f"agents.{agent}.launch_mode must be normal or bypass")
+    herdr = config["herdr"]
+    if herdr["session"] and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", herdr["session"]):
+        raise SandboxError("herdr.session must use letters, digits, dashes, underscores or dots")
+    if not 1 <= herdr["recommended_sessions"] <= herdr["max_sessions"]:
+        raise SandboxError("herdr session limits must satisfy 1 <= recommended_sessions <= max_sessions")
+    if config["delegation"]["claude_snapshot_max_age_seconds"] < 1:
+        raise SandboxError("delegation.claude_snapshot_max_age_seconds must be positive")
     if set(config["cache"]["ecosystems"]) - set(CACHE_VARS):
         raise SandboxError("cache.ecosystems contains an unsupported ecosystem")
     machine = config["machine"]
@@ -167,6 +177,18 @@ def environment(root, config):
     return values
 
 
+HERDR_TERMINAL_VARS = ("HC_SOCKET", "HC_TERMINAL_SOCKET", "HC_TERMINAL_ID")
+
+
+def herdr_environment(session):
+    env = os.environ.copy()
+    if session != (env.get("HC_SESSION") or "default"):
+        for key in HERDR_TERMINAL_VARS:
+            env.pop(key, None)
+    env["HC_SESSION"] = session
+    return env
+
+
 def main():
     root = sandbox_root()
     config = load_config(root)
@@ -176,6 +198,13 @@ def main():
     elif command == ["exports"]:
         for key, value in environment(root, config).items():
             print(f"export {key}={shlex.quote(value)}")
+        herdr = config["herdr"]
+        if config["modules"]["herdr"] and herdr["export_session"] and herdr["session"]:
+            env = herdr_environment(herdr["session"])
+            for key in HERDR_TERMINAL_VARS:
+                if key in os.environ and key not in env:
+                    print(f"unset {key}")
+            print(f"export HC_SESSION={shlex.quote(env['HC_SESSION'])}")
     elif command == ["shortcuts"]:
         sys.exit(not config["modules"]["shortcuts"])
     else:

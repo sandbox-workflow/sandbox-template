@@ -47,6 +47,16 @@ docker_system_prune_all = false
 default_branch = "main"
 merge_policy = "change-request"
 
+[herdr]
+export_session = false
+ask_before_launch = true
+recommended_sessions = 2
+max_sessions = 4
+
+[delegation]
+claude_snapshot_max_age_seconds = 900
+copilot_sdk = false
+
 [modules]
 core = true
 workspaces = true

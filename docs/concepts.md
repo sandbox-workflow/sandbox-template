@@ -35,9 +35,10 @@ and should record which one it used.
 The shared TOML contains team choices. The ignored local TOML holds machine
 identity, an optional state home and secret values for future modules. The
 loader reads shared values first and overlays known local values. The
-`machine` and `secrets` tables belong only to the local layer. Phase 1 never
-exports the secrets table. Declare only inputs that cannot be derived. The
-loader computes the root and cache paths and prints shell-quoted exports.
+`machine` and `secrets` tables and `herdr.session` belong only to the local
+layer. Shell initialization excludes the secrets table. Declare only inputs
+that cannot be derived. The loader computes the root and cache paths and
+prints shell-quoted exports.
 The agent adapters use their respective native configuration formats.
 
 ## Changes, refresh and removal
@@ -67,3 +68,19 @@ running. A Herdr terminal marker identifies its frontend. Remote client
 details are unavailable from that marker alone. Hook outputs and guard
 decisions are best-effort diagnostic and UX signals. The operating system,
 agent permissions, and project access rules enforce authorization.
+
+## Handing work to another agent
+
+With the [Herdr module](../modules/herdr/MODULE.md), a lead can assign work to
+a separate agent CLI session in the workspace that owns it. The lead records
+the scope, restrictions, and reporting procedure in a shared spec under the
+workspace's `tmp/`. Herdr carries messages between terminals. The lead
+checks the result against the spec, sends a verdict, and closes the task
+terminal after acknowledgment.
+
+The [delegation module](../modules/delegation/MODULE.md) adds observations
+for that decision. Herdr load comes from the configured Core. Provider quota
+and the installed model catalogs come from their respective CLI interfaces.
+Each source has a status because it can fail or age independently. The
+lead combines this evidence with the team policy and user authorization
+before choosing a provider, model, effort, and launch time.

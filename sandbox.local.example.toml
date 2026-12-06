@@ -3,7 +3,11 @@
 environment_name = "dev"
 # state_home = "/absolute/path/to/state"
 
+[herdr]
+# session = "work" # Set only on machines using Herdr. Use "default" explicitly for the default Core.
+# export_session = true # Optional shell initialization for bare hc commands.
+
 [secrets]
-# Reserved for modules adopted later. Phase 1 never exports these values.
+# Reserved for modules adopted later. The sandbox does not export these values.
 # webhook_url = "https://example.com/hooks/local"
 # source = "your-local-secret-provider"
