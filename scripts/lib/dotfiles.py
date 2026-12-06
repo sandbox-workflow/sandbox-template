@@ -9,7 +9,7 @@ import stat
 import subprocess
 import sys
 
-from config import AGENTS, SandboxError, state_home
+from config import AGENTS, SandboxError, memory_agents, state_home
 from workspaces import atomic_write, directory, read_json, write_json
 
 FILES = {
@@ -51,6 +51,13 @@ def rule_text(template, root, config):
     return "\n".join(result) + "\n"
 
 
+def hook_enabled(config, agent, command):
+    action = command.split()[-1]
+    if action.startswith("memory-"):
+        return agent in memory_agents(config)
+    return config["modules"]["guardrails" if action == "pre-tool" else "environment"]
+
+
 def rendered(root, config, relative, agent, original):
     template = (root / "dotfiles" / agent / relative).read_text()
     if relative.endswith(".rules"):
@@ -59,17 +66,17 @@ def rendered(root, config, relative, agent, original):
     template = json.loads(template)
     hook_command = ("SANDBOX_ROOT=" + shlex.quote(str(root)) + " " +
                     shlex.quote(str(root / "scripts/hooks/adapter.sh")))
+    field = "bash" if agent == "copilot" else "command"
     for event, entries in list(template["hooks"].items()):
-        if "tool" in event.lower():
-            enabled = config["modules"]["guardrails"]
-        else:
-            enabled = config["modules"]["environment"]
-        if not enabled:
+        # Each template entry registers one hook.
+        entries = [entry for entry in entries
+                   if hook_enabled(config, agent, entry.get("hooks", [entry])[0][field])]
+        if not entries:
             del template["hooks"][event]
             continue
+        template["hooks"][event] = entries
         for entry in entries:
             for hook in entry.get("hooks", [entry]):
-                field = "bash" if agent == "copilot" else "command"
                 hook[field] = hook[field].replace("@SANDBOX_HOOK_COMMAND@", hook_command)
                 if agent == "claude":
                     hook[field] += " user"
@@ -127,9 +134,10 @@ def warn_missing_hooks(root, config):
                 continue
         missing = []
         for event in expected["hooks"]:
-            commands = set(hook_commands(expected, agent, event))
-            if not any(commands.intersection(hook_commands(data, agent, event)) for data in settings):
-                missing.append(event)
+            installed = {command for data in settings for command in hook_commands(data, agent, event)}
+            for command in hook_commands(expected, agent, event):
+                if command not in installed:
+                    missing.append(event + (" memory" if command[-1].startswith("memory-") else ""))
         if missing:
             print(f"Warning: {name} sandbox user hooks are missing ({', '.join(missing)}). "
                   "Enable modules.dotfiles and run setup.sh --link-dotfiles, or install the "

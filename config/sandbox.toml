@@ -57,6 +57,12 @@ max_sessions = 4
 claude_snapshot_max_age_seconds = 900
 copilot_sdk = false
 
+[memory]
+agents = ["claude", "codex", "copilot"]
+bank_prefix = ""
+recall_budget = "low"
+recall_max_tokens = 1500
+
 [modules]
 core = true
 workspaces = true

@@ -9,6 +9,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ claude memory-session-start",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -18,6 +27,15 @@
             "type": "command",
             "command": "@SANDBOX_HOOK_COMMAND@ claude prompt",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ claude memory-prompt",
+            "timeout": 15
           }
         ]
       }
@@ -32,6 +50,17 @@
           }
         ],
         "matcher": "Bash"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ claude memory-stop",
+            "timeout": 60
+          }
+        ]
       }
     ]
   },

@@ -25,8 +25,8 @@ questions and agree on what to install, customize, skip, or defer. Mark
 planned modules as deferred with the reason.
 
 For each enabled Codex CLI or Copilot CLI, ask whether to use Stow dotfiles
-or manually install its user hook file if environment context or guardrails
-are chosen. Dotfiles are disabled by default. If the user skips both
+or manually install its user hook file if environment context, guardrails,
+or memory are chosen. Dotfiles are disabled by default. If the user skips both
 installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
 
 | Module | Decision |
@@ -41,7 +41,7 @@ installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
 | [Shortcuts](modules/shortcuts/MODULE.md) | Shell setup and agent launch permissions |
 | [Herdr](modules/herdr/MODULE.md) | Pinned Core, machine-local session, shell export, launch authorization and capacity cap |
 | [Delegation](modules/delegation/MODULE.md) | Provider and model policy, Claude statusline snapshot, optional Copilot SDK and handoff skill |
-| [Memory](modules/memory/MODULE.md) | Planned |
+| [Memory](modules/memory/MODULE.md) | Existing self-hosted server, key reference, bank prefix, what may be stored, participating agents and Cloud opt-in |
 | [Notifications](modules/notify/MODULE.md) | Planned |
 | [MCP](modules/mcp/MODULE.md) | Planned |
 | [Forge](modules/forge/MODULE.md) | Planned |
@@ -63,6 +63,11 @@ installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
    catalog results for each enabled provider. Preserve any current Claude
    statusline. Confirm a standalone statusline setting or opt-in Copilot SDK
    installation with the user before changing their machine.
+   For memory, ask for the user's own server. Never deploy one, choose
+   Hindsight Cloud, or ask for the key in the conversation. Have the user
+   store the key and give you only its `env:` or `file:` reference. Get
+   consent before `scripts/memory.sh install` downloads the client and before
+   workspace conversations are retained.
 3. Run `tests/run.sh` locally. Use the adopted workspace and CLI paths to
    verify their behavior in the actual environment. Record anything you
    could only verify with the offline fixtures or have to defer.

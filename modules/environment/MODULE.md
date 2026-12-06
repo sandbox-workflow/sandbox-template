@@ -30,7 +30,7 @@ Enable `modules.environment` and register the desired providers under
 the root or registered workspace from which it starts. New workspaces
 receive this file during creation. `scripts/setup.sh` synchronizes existing
 workspaces. Run `scripts/sync-workspace-hooks.sh` to synchronize just these
-settings after changing the module flags. Existing project keys and custom
+settings, including the root's memory hooks, after changing the module flags. Existing project keys and custom
 hooks are preserved. On the first update of a workspace's existing settings,
 sync keeps an ignored backup at `.claude/settings.local.pre-sandbox.json`. For sessions launched from a separate project checkout,
 use the user-level Claude settings from [dotfiles](../dotfiles/MODULE.md).
@@ -46,7 +46,9 @@ in `$CODEX_HOME/hooks.json` (default `~/.codex/hooks.json`) and the
 [Copilot hook template](../../dotfiles/copilot/.copilot/hooks/sandbox.json)
 in `$COPILOT_HOME/hooks/sandbox.json` (default `~/.copilot/hooks/sandbox.json`).
 Replace `@SANDBOX_HOOK_COMMAND@` with the shell-quoted absolute path to
-`scripts/hooks/adapter.sh` in the adopted sandbox. Back up and merge any
+`scripts/hooks/adapter.sh` in the adopted sandbox. Entries whose command
+ends in `memory-*` belong to the [memory module](../memory/MODULE.md) and do
+nothing while it is off. Leave them out if you skip it. Back up and merge any
 existing hook files before saving changes. Codex requires trust review in
 `/hooks`. Review active Copilot hooks and the trusted-directory prompt when
 the CLI requests one.

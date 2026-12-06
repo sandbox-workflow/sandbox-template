@@ -42,6 +42,8 @@ DEFAULTS = {
     "herdr": {"session": "", "export_session": False, "ask_before_launch": True,
               "recommended_sessions": 2, "max_sessions": 4},
     "delegation": {"claude_snapshot_max_age_seconds": 900, "copilot_sdk": False},
+    "memory": {"server_url": "", "api_key": "", "allow_cloud": False, "agents": list(AGENTS),
+               "bank_prefix": "", "recall_budget": "low", "recall_max_tokens": 1500},
     "modules": MODULES,
     "machine": {"environment_name": "", "state_home": ""},
 }
@@ -52,6 +54,10 @@ CACHE_VARS = {
     "nuget": {"NUGET_PACKAGES": "nuget/packages", "NUGET_HTTP_CACHE_PATH": "nuget/http"},
     "uv": {"UV_CACHE_DIR": "uv"},
 }
+
+
+LOCAL_ONLY = {"machine", "secrets", "herdr.session", "memory.server_url", "memory.api_key",
+              "memory.allow_cloud"}
 
 
 class SandboxError(Exception):
@@ -88,7 +94,7 @@ def apply_layer(current, data, *, local, prefix=""):
     merged = current.copy()
     for key, value in data.items():
         name = prefix + key
-        if not local and name in {"machine", "secrets", "herdr.session"}:
+        if not local and name in LOCAL_ONLY:
             raise SandboxError(f"{name} belongs in sandbox.local.toml only")
         if local and name == "secrets":
             if not isinstance(value, dict):
@@ -162,6 +168,12 @@ def load_config(root):
 def state_home(config):
     setting = config["machine"]["state_home"]
     return Path(setting).expanduser().resolve() if setting else Path.home().resolve()
+
+
+def memory_agents(config):
+    if not config["modules"]["memory"]:
+        return []
+    return [agent for agent in config["agents"]["enabled"] if agent in config["memory"]["agents"]]
 
 
 def environment(root, config):
