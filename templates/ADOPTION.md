@@ -22,7 +22,10 @@ local paths and secret values in machine-local notes.
 | Workspace close, clean and scoped refresh | | | | |
 | Generic shell guardrails and Codex rules | | | | |
 | Optional infrastructure guard switches | | | | |
-| Environment diagnostics and adapter hooks | | | | |
+| Environment diagnostics | | | | |
+| Claude Code project hooks in the root and registered workspaces | | | | |
+| Codex CLI environment and guard user hooks (Stow, manual, or skipped) | | | | |
+| Copilot CLI environment and guard user hooks (Stow, manual, or skipped) | | | | |
 | Stow dotfiles, import and backup | | | | |
 | Shared AGENTS.md and workspace guidance | | | | |
 | Shared skills and generated copies | | | | |

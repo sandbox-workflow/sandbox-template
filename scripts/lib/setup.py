@@ -2,8 +2,9 @@
 import argparse
 import shutil
 
+from claude_settings import sync_workspace_hooks
 from config import SCRIPT_ROOT, SandboxError, cli, load_config
-from dotfiles import link
+from dotfiles import link, warn_missing_hooks
 from workspaces import directory, sandbox_lock, write_json
 
 from render import render_agents, sync_skills
@@ -40,8 +41,10 @@ def main():
             render_agents(root, config)
         if config["modules"]["skills"]:
             sync_skills(root)
+        sync_workspace_hooks(root, config)
         if args.link_dotfiles or args.unlink_dotfiles:
             link(root, config, import_existing=args.import_existing, unlink=args.unlink_dotfiles)
+    warn_missing_hooks(root, config)
     print(f"Sandbox initialized at {root}")
 
 

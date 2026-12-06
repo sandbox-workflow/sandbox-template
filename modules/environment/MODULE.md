@@ -26,10 +26,28 @@ The template adapters are MIT.
 ## Install
 
 Enable `modules.environment` and register the desired providers under
-`agents.enabled`. The root Claude Code project uses
-`.claude/settings.json`. For user-level settings and use in other
-checkouts, follow [dotfiles](../dotfiles/MODULE.md). Codex loads
-`hooks.json` from its user config directory and requires trust review in
+`agents.enabled`. Claude Code uses a versioned `.claude/settings.json` in
+the root or registered workspace from which it starts. New workspaces
+receive this file during creation. `scripts/setup.sh` synchronizes existing
+workspaces. Run `scripts/sync-workspace-hooks.sh` to synchronize just these
+settings after changing the module flags. Existing project keys and custom
+hooks are preserved. On the first update of a workspace's existing settings,
+sync keeps an ignored backup at `.claude/settings.local.pre-sandbox.json`. For sessions launched from a separate project checkout,
+use the user-level Claude settings from [dotfiles](../dotfiles/MODULE.md).
+
+Codex CLI and Copilot CLI need user hook files for this module. The Stow
+[dotfiles module](../dotfiles/MODULE.md) is off by default. Enable it and run
+`scripts/setup.sh --link-dotfiles`, or install the hook files manually with
+the user's approval. Setup warns when enabled user hook registrations are
+missing.
+
+For manual installation, use the [Codex hook template](../../dotfiles/codex/.codex/hooks.json)
+in `$CODEX_HOME/hooks.json` (default `~/.codex/hooks.json`) and the
+[Copilot hook template](../../dotfiles/copilot/.copilot/hooks/sandbox.json)
+in `$COPILOT_HOME/hooks/sandbox.json` (default `~/.copilot/hooks/sandbox.json`).
+Replace `@SANDBOX_HOOK_COMMAND@` with the shell-quoted absolute path to
+`scripts/hooks/adapter.sh` in the adopted sandbox. Back up and merge any
+existing hook files before saving changes. Codex requires trust review in
 `/hooks`. Review active Copilot hooks and the trusted-directory prompt when
 the CLI requests one.
 
@@ -51,7 +69,8 @@ during adoption.
 
 ## Remove
 
-Disable the module in TOML. Reapply the dotfiles module if installed to
-remove the generated event definitions. To clear previous observations,
+Disable the module in TOML. Run `scripts/setup.sh` to synchronize the
+workspace settings. Reapply dotfiles if installed, or update manually
+installed hook registrations. To clear previous observations,
 remove the fingerprint files under `.sandbox-runtime/hooks/` after
 closing the sessions.

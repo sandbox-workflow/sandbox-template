@@ -24,6 +24,11 @@ Read each linked module. For each available module, ask the relevant
 questions and agree on what to install, customize, skip, or defer. Mark
 planned modules as deferred with the reason.
 
+For each enabled Codex CLI or Copilot CLI, ask whether to use Stow dotfiles
+or manually install its user hook file if environment context or guardrails
+are chosen. Dotfiles are disabled by default. If the user skips both
+installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
+
 | Module | Decision |
 | --- | --- |
 | [Core](modules/core/MODULE.md) | Layout, locale, machine identity, configuration and cache choices |
@@ -51,7 +56,9 @@ planned modules as deferred with the reason.
 2. Run `scripts/setup.sh` and use the install and verification steps for each
    adopted module. If settings already exist, get consent to import and
    back up the affected files before running the Stow integration. Review
-   config produced by the template before trusting the agent hooks.
+   config produced by the template before trusting the agent hooks. Address any
+   setup warnings about missing user hooks using the installation method the
+   user chose. Verify Claude Code hooks from a registered workspace.
 3. Run `tests/run.sh` locally. Use the adopted workspace and CLI paths to
    verify their behavior in the actual environment. Record anything you
    could only verify with the offline fixtures or have to defer.

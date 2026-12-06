@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 
+from claude_settings import write_workspace_settings
 from config import cli, load_config, sandbox_root, SandboxError
 from workspaces import (
     MANIFEST, ancestor, atomic_write, branch_valid, canonical_repo, clean_checkout,
@@ -137,9 +138,10 @@ def workspace_new(root, config, args):
                   "repositories": ", ".join(specs), "description": " ".join(args.describe.split())}
         text = re.sub(r"\{\{(\w+)\}\}", lambda match: fields[match[1]], template)
         atomic_write(workspace / "AGENTS.md", text)
+        write_workspace_settings(workspace, config)
         group.mkdir()
         (workspace / "tmp").mkdir()
-    except (OSError, ValueError, KeyError):
+    except (OSError, ValueError, KeyError, SandboxError):
         # No Git worktrees have been registered at this point.
         shutil.rmtree(workspace)
         raise

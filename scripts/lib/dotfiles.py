@@ -7,6 +7,7 @@ from pathlib import Path
 import shlex
 import stat
 import subprocess
+import sys
 
 from config import AGENTS, SandboxError, state_home
 from workspaces import atomic_write, directory, read_json, write_json
@@ -76,6 +77,63 @@ def rendered(root, config, relative, agent, original):
     if not isinstance(previous, dict):
         raise SandboxError(f"Expected an existing JSON object for {relative}")
     return json.dumps(merge_settings(previous, template), indent=2) + "\n"
+
+
+def hook_files(config, agent, relative):
+    override = os.environ.get(HOME_VARS[agent])
+    home = Path(override).expanduser() if override else state_home(config) / ("." + agent)
+    if agent == "codex":
+        return [home / Path(relative).name]
+    return sorted((home / "hooks").glob("*.json"))
+
+
+def hook_commands(data, agent, event):
+    if not isinstance(data, dict) or (agent == "copilot" and data.get("version") != 1):
+        return
+    hooks = data.get("hooks")
+    groups = hooks.get(event) if isinstance(hooks, dict) else None
+    if not isinstance(groups, list):
+        return
+    field = "bash" if agent == "copilot" else "command"
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        handlers = [group] if agent == "copilot" else group.get("hooks")
+        if not isinstance(handlers, list):
+            continue
+        for handler in handlers:
+            command = handler.get(field) if isinstance(handler, dict) else None
+            if isinstance(command, str) and handler.get("type") == "command":
+                try:
+                    yield tuple(shlex.split(command)[-3:])
+                except ValueError:
+                    continue
+
+
+def warn_missing_hooks(root, config):
+    for agent, name in (("codex", "Codex CLI"), ("copilot", "GitHub Copilot CLI")):
+        if agent not in config["agents"]["enabled"]:
+            continue
+        relative = FILES[agent][0]
+        expected = json.loads(rendered(root, config, relative, agent, None))
+        if not expected["hooks"]:
+            continue
+        settings = []
+        for path in hook_files(config, agent, relative):
+            try:
+                if path.is_file():
+                    settings.append(json.loads(path.read_text()))
+            except (OSError, ValueError):
+                continue
+        missing = []
+        for event in expected["hooks"]:
+            commands = set(hook_commands(expected, agent, event))
+            if not any(commands.intersection(hook_commands(data, agent, event)) for data in settings):
+                missing.append(event)
+        if missing:
+            print(f"Warning: {name} sandbox user hooks are missing ({', '.join(missing)}). "
+                  "Enable modules.dotfiles and run setup.sh --link-dotfiles, or install the "
+                  "user hook file manually. See modules/environment/MODULE.md.", file=sys.stderr)
 
 
 def target_path(home, relative):

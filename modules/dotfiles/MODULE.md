@@ -23,6 +23,13 @@ redistribution obligation for the template or linked files.
 
 ## Install
 
+This module is off by default. Linking the user hook files enables
+environment context and guardrails for Codex CLI and Copilot CLI. With
+Stow disabled, install those files manually using the
+[environment instructions](../environment/MODULE.md). Claude Code also
+loads project hooks when launched from the sandbox root or a registered
+workspace. The Claude user file adds coverage for separate checkouts.
+
 The default `state_home` is `$HOME`. For a different path, set
 `machine.state_home` in `sandbox.local.toml` and use the launch wrappers
 to select the corresponding provider config dirs. Review the packages

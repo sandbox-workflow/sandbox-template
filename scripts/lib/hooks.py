@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from awareness import hook_context, status
+from claude_settings import has_project_hook
 from config import load_config, sandbox_root
 from guard import guard_command
 
@@ -28,7 +29,7 @@ def evaluate(adapter, event, data, scope=None):
     config = load_config(root)
     if adapter == "claude" and scope == "user":
         project = os.environ.get("CLAUDE_PROJECT_DIR")
-        if project and Path(project).resolve() == root and (root / ".claude/settings.json").is_file():
+        if project and has_project_hook(root, project, event):
             return {}
     if adapter not in config["agents"]["enabled"]:
         return {}

@@ -26,7 +26,12 @@ checks cover Git clean with ignored-file flags, protected recursive
 removal, destructive restore, forced worktree removal, and force-creating
 a branch checked out elsewhere. Infrastructure switches default to off.
 
-Enable the relevant adapter in [the environment module](../environment/MODULE.md).
+Claude Code uses the settings of the sandbox root or workspace from which it
+starts. Codex CLI and Copilot CLI need a user-level hook file. Adopt the
+optional [dotfiles module](../dotfiles/MODULE.md) and link the settings, or
+install the user hook file manually as described in
+[the environment module](../environment/MODULE.md). Setup warns if the
+enabled guard hook is missing.
 The [Codex rules file](../../dotfiles/codex/.codex/rules/sandbox-guardrails.rules)
 mirrors supported literal prefixes with settings substituted at link time.
 Prefix rules cannot query the current worktree or match arbitrary option
@@ -43,5 +48,5 @@ through the hook. Hook errors defer to the client's normal approval flow.
 ## Remove
 
 Disable `modules.guardrails` or its individual switches. Re-run the dotfile
-link step to regenerate or remove native rules and restart Codex. The
-project hook reads the switches on its next invocation.
+link step to regenerate or remove native rules and restart Codex. The project hook reads the switches on its next invocation. Run
+setup to synchronize the workspace event definitions.
