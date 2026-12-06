@@ -50,8 +50,10 @@ use `scripts/workspace-worktree-new.sh` from inside that workspace.
 - [Shared AGENTS.md](modules/agents-md/MODULE.md) and [skills](modules/skills/MODULE.md)
 - Optional [Herdr terminals](modules/herdr/MODULE.md) and [delegation](modules/delegation/MODULE.md) for shared task specs, capacity reports, and model selection
 - Optional [shared memory](modules/memory/MODULE.md) across all three CLIs on a Hindsight server you host, with one bank per workspace
+- Optional [notifications](modules/notify/MODULE.md) with a choice of desktop and remote backends
+- Optional [project MCP configuration](modules/mcp/MODULE.md) from shared TOML
+- Optional [forge tooling](modules/forge/MODULE.md) and [custom command guidance](modules/sandbox-command/MODULE.md)
 
-The adoption checklist also lists the planned modules so users can record
-their future choices. Run `tests/run.sh` for the offline suite.
+Run `tests/run.sh` for the offline suite.
 
 [MIT License](LICENSE)

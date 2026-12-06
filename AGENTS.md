@@ -62,6 +62,11 @@ Make changes to the sandbox repository in its dedicated maintenance workspace
 (`sandbox-maintenance`). Deliver them on a feature branch through a
 change request to the default branch. The configured default branch fallback
 is `main` and the declared merge policy is `change-request`.
+Have someone other than the author merge each change request.
+After a merge, use `scripts/workspace-refresh.sh inspect|apply --worktrees <group>`
+for the selected task group. Refresh returns the task checkout to the updated default branch and deletes the local branch after verifying its changes are integrated.
+Write commit messages in `en`, change request titles in
+`en`, and bodies in `en`.
 Run task-specific tests and review the staged diff before committing. Follow
 the owning project's review and merge rules.
 

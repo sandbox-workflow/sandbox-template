@@ -20,14 +20,13 @@ workflow and ask whenever a choice is unclear or would replace local files.
 
 ## 2. Walk the modules in order
 
-Read each linked module. For each available module, ask the relevant
-questions and agree on what to install, customize, skip, or defer. Mark
-planned modules as deferred with the reason.
+Read each linked module. Ask the questions that apply and agree on what
+to install, customize, skip, or defer. Record the reason for each decision.
 
 For each enabled Codex CLI or Copilot CLI, ask whether to use Stow dotfiles
 or manually install its user hook file if environment context, guardrails,
-or memory are chosen. Dotfiles are disabled by default. If the user skips both
-installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
+memory, or notifications are chosen. Dotfiles are disabled by default. If the
+user skips both paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
 
 | Module | Decision |
 | --- | --- |
@@ -42,10 +41,10 @@ installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
 | [Herdr](modules/herdr/MODULE.md) | Pinned Core, machine-local session, shell export, launch authorization and capacity cap |
 | [Delegation](modules/delegation/MODULE.md) | Provider and model policy, Claude statusline snapshot, optional Copilot SDK and handoff skill |
 | [Memory](modules/memory/MODULE.md) | Existing self-hosted server, key reference, bank prefix, what may be stored, participating agents and Cloud opt-in |
-| [Notifications](modules/notify/MODULE.md) | Planned |
-| [MCP](modules/mcp/MODULE.md) | Planned |
-| [Forge](modules/forge/MODULE.md) | Planned |
-| [Sandbox command](modules/sandbox-command/MODULE.md) | Planned |
+| [Notifications](modules/notify/MODULE.md) | Backends, language, permission to send excerpts and whether Codex's lack of failure notifications is acceptable |
+| [MCP](modules/mcp/MODULE.md) | Server names, transports, endpoints or reviewed stdio pins, OAuth, and whether Copilot may see all tools from Claude project servers in the checkout |
+| [Forge](modules/forge/MODULE.md) | Forge and host, optional Git identity, default branch, author merge policy, branch cleanup, and languages |
+| [Sandbox command](modules/sandbox-command/MODULE.md) | User-requested commands, whether they change the calling shell, and installation location |
 
 ## 3. Apply and verify
 
@@ -68,6 +67,18 @@ installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
    store the key and give you only its `env:` or `file:` reference. Get
    consent before `scripts/memory.sh install` downloads the client and before
    workspace conversations are retained.
+   For notifications, have the user enter their destinations in the ignored
+   local layer. Check hook registrations and ask before the user sends a
+   sample notification.
+   For MCP, review generated definitions before launching trusted sessions.
+   Verify discovery from the sandbox root and a registered workspace.
+   Combined Claude and Copilot adoption uses OAuth HTTP or secret-free
+   servers. The user approves chosen servers and performs any OAuth logins.
+   For the forge, ask the user to complete CLI login if needed. Install the
+   sandbox Git identity only with separate consent and verify its scope in a
+   sandbox checkout and a repository outside it. Verify the effective Git
+   policy in the generated AGENTS.md. Apply custom commands only when requested
+   and verify their behavior in a clean shell.
 3. Run `tests/run.sh` locally. Use the adopted workspace and CLI paths to
    verify their behavior in the actual environment. Record anything you
    could only verify with the offline fixtures or have to defer.

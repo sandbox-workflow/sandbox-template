@@ -62,6 +62,26 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex notify-stop",
+            "timeout": 6
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex notify-permission",
+            "timeout": 6
+          }
+        ]
       }
     ]
   }

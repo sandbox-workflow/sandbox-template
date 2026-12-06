@@ -4,8 +4,8 @@ Status: available
 
 ## Purpose
 
-Keep one editable source for workspace creation, closure, refresh,
-worktree management and environment status.
+Keep one editable source for workspace lifecycle, environment status,
+delegation, MCP configuration and custom command authoring.
 
 ## Dependencies and license notes
 
@@ -41,5 +41,5 @@ provider's user skill directory.
 
 ## Remove
 
-Disable the module and remove its five skill directories from the three
+Disable the module and remove its skill directories from the three
 locations after checking for local edits. Keep unrelated skills.

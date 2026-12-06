@@ -46,8 +46,9 @@ Inspect `.workspace.json` and `AGENTS.md` and test the intended project
 checkout. Verify isolation with `git worktree list`. Run
 `scripts/workspace-refresh.sh context --workspace web --worktrees worktrees`
 from the sandbox root. `inspect` fetches refs and checks whether changes
-can be applied. `apply` updates the root and selected group. Local branches
-stay available. `scripts/worktree-prune.sh --check` previews stale worktree
+can be applied. `apply` updates the root and selected group. It removes
+integrated local task branches by default under `git.delete_merged_branch`.
+`scripts/worktree-prune.sh --check` previews stale worktree
 metadata cleanup.
 
 ## Remove

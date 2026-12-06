@@ -166,9 +166,15 @@ webhook_url = "https://example.com/fake-private-secret"
         self.assertEqual(self.git(checkout, "branch", "--show-current"), "feat/layout")
         self.script("workspace-refresh.sh", "apply", "--worktrees", "worktrees", cwd=workspace)
         self.assertEqual(self.git(checkout, "branch", "--show-current"), "trunk")
+        self.assertEqual(self.git(checkout, "branch", "--list", "feat/layout"), "")
         self.assertEqual((checkout / "project.txt").read_text(), "upstream app\n")
         self.assertEqual((self.root / "note.txt").read_text(), "upstream note\n")
         self.assertEqual(self.git(other, "rev-parse", "HEAD"), initial)
+        self.local("[git]\ndelete_merged_branch = false\n")
+        self.git(checkout, "switch", "-c", "feat/keep")
+        self.script("workspace-refresh.sh", "apply", "--worktrees", "worktrees", cwd=workspace)
+        self.assertEqual(self.git(checkout, "branch", "--show-current"), "trunk")
+        self.assertEqual(self.git(checkout, "branch", "--list", "feat/keep").strip(), "feat/keep")
 
     def test_persistent_metadata_must_be_committed_and_fetched(self):
         workspace, _, _ = self.new_workspace("web")
@@ -337,7 +343,7 @@ webhook_url = "https://example.com/fake-private-secret"
     def test_canonical_and_generated_skill_directories(self):
         canonical = self.root / ".agents/skills"
         sources = sorted(canonical.glob("*/SKILL.md"))
-        self.assertEqual(len(sources), 6)
+        self.assertEqual(len(sources), 8)
         for dir_name in (".claude/skills", ".github/skills"):
             for source in sources:
                 mirror = self.root / dir_name / source.parent.name / source.name

@@ -61,6 +61,37 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ claude notify-stop",
+            "timeout": 6
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ claude notify-failure",
+            "timeout": 6
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ claude notify-notification",
+            "timeout": 6
+          }
+        ]
       }
     ]
   },

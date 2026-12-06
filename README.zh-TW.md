@@ -43,5 +43,8 @@ worktree。
 - [共用 AGENTS.md](modules/agents-md/MODULE.md)與[技能](modules/skills/MODULE.md)
 - 選用 [Herdr 終端](modules/herdr/MODULE.md)與[任務委派](modules/delegation/MODULE.md)，透過共享規格交接任務，並依負載、配額與模型政策安排工作。
 - 選用[共享記憶](modules/memory/MODULE.md)，讓三種 CLI 共用你自行架設的 Hindsight 伺服器，每個工作區各有獨立的記憶庫。
+- 選用[通知](modules/notify/MODULE.md)，可搭配本機桌面或遠端服務。
+- 選用 [MCP](modules/mcp/MODULE.md)，從共用 TOML 產生各 CLI 的專案設定。
+- 選用 [Forge 工具](modules/forge/MODULE.md)與[自訂命令指引](modules/sandbox-command/MODULE.md)。
 
 可用 `tests/run.sh` 執行離線測試。[MIT 授權](LICENSE)

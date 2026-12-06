@@ -46,6 +46,8 @@ docker_system_prune_all = false
 [git]
 default_branch = "main"
 merge_policy = "change-request"
+allow_author_merge = false
+delete_merged_branch = true
 
 [herdr]
 export_session = false
@@ -62,6 +64,20 @@ agents = ["claude", "codex", "copilot"]
 bank_prefix = ""
 recall_budget = "low"
 recall_max_tokens = 1500
+
+[notify]
+backends = []
+
+[mcp.servers]
+# Define public endpoints and environment variable names here.
+
+[forge]
+type = "none"
+host = ""
+
+[forge.identity]
+name = ""
+email = ""
 
 [modules]
 core = true

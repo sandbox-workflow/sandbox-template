@@ -12,10 +12,11 @@ USER = "<!-- Put your instructions here. Setup preserves this section. -->"
 FRAGMENTS = {
     "core": "core.md", "workspaces": "workspaces.md", "guardrails": "safety.md",
     "environment": "environment.md", "shortcuts": "shortcuts.md", "skills": "skills.md",
-    "herdr": "herdr.md", "memory": "memory.md",
+    "herdr": "herdr.md", "memory": "memory.md", "mcp": "mcp.md",
+    "sandbox_command": "sandbox-command.md",
 }
 SKILLS = ("workspace-new", "workspace-close", "workspace-refresh", "workspace-worktrees",
-          "environment-status", "agent-delegation")
+          "environment-status", "agent-delegation", "sandbox-mcp", "sandbox-command")
 MIRRORS = (".claude/skills", ".github/skills")
 SKILL_STAMP = re.compile(r"\n<!-- Sandbox skill source: ([0-9a-f]{64}) -->\n\Z")
 
@@ -44,6 +45,15 @@ def render_agents(root, config):
     substitutions = {
         **config["locale"], "maintenance_workspace": config["workspaces"]["maintenance_workspace"],
         "default_branch": config["git"]["default_branch"], "merge_policy": config["git"]["merge_policy"],
+        "author_merge": ("Authors may merge their own change requests if the project permits it."
+                         if config["git"]["allow_author_merge"] else
+                         "Have someone other than the author merge each change request."),
+        "merged_branch": (
+            "Refresh returns the task checkout to the updated default branch and deletes the local branch "
+            "after verifying its changes are integrated."
+            if config["git"]["delete_merged_branch"] else
+            "Refresh returns the task checkout to the updated default branch and keeps the local task branch."
+        ),
         "recommended_sessions": str(herdr["recommended_sessions"]),
         "max_sessions": str(herdr["max_sessions"]),
         "launch_authorization": (

@@ -16,3 +16,11 @@ __pycache__/
 /dotfiles/**/history/
 /dotfiles/**/logs/
 /dotfiles/**/cache/
+
+# Project MCP files are rendered locally. The shared source is config/sandbox.toml.
+/.mcp.json
+/.github/mcp.json
+/.codex/config.toml
+/workspaces/*/.mcp.json
+/workspaces/*/.github/mcp.json
+/workspaces/*/.codex/config.toml
