@@ -1,0 +1,65 @@
+[locale]
+conversation = "en"
+agent_files = "en"
+commit = "en"
+change_request_title = "en"
+change_request_body = "en"
+notifications = "en"
+
+[agents]
+enabled = ["claude", "codex", "copilot"]
+
+[agents.claude]
+launch_mode = "normal"
+models_requiring_authorization = []
+forbidden_efforts = []
+
+[agents.codex]
+launch_mode = "normal"
+models_requiring_authorization = []
+forbidden_efforts = ["ultra"]
+
+[agents.copilot]
+launch_mode = "normal"
+models_requiring_authorization = []
+forbidden_efforts = []
+
+[workspaces]
+port_base = 20000
+port_block_size = 100
+db_suffix_prefix = "_ws"
+maintenance_workspace = "sandbox-maintenance"
+
+[cache]
+ecosystems = []
+
+[guard]
+git_clean_ignored = true
+protected_recursive_rm = true
+git_restore = true
+forced_worktree_remove = true
+checked_out_branch = true
+terraform_destroy = false
+kubectl_namespace_delete = false
+docker_system_prune_all = false
+
+[git]
+default_branch = "main"
+merge_policy = "change-request"
+
+[modules]
+core = true
+workspaces = true
+guardrails = true
+environment = true
+dotfiles = false
+agents_md = true
+skills = true
+shortcuts = true
+herdr = false
+delegation = false
+memory = false
+notify = false
+mcp = false
+forge = false
+sandbox_command = false

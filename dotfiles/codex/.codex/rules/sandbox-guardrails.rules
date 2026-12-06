@@ -1,0 +1,19 @@
+# Rules mirror literal prefixes. The PreToolUse hook handles cwd, branches
+# held by other worktrees, combined/reordered flags, and other dynamic checks.
+# guard:git_clean_ignored
+prefix_rule(pattern = ["git", "clean", ["-fdx", "-fdX", "-fx", "-fX"]], decision = "forbidden")
+# guard:protected_recursive_rm
+prefix_rule(pattern = ["rm", ["-r", "-rf", "-fr", "-R", "--recursive"], "@SANDBOX_ROOT@"], decision = "forbidden")
+prefix_rule(pattern = ["rm", ["-r", "-rf", "-fr", "-R", "--recursive"], ["@SANDBOX_ROOT@/repos", "@SANDBOX_ROOT@/workspaces", "@SANDBOX_ROOT@/cache"]], decision = "forbidden")
+# guard:git_restore
+prefix_rule(pattern = ["git", "reset", "--hard"], decision = "forbidden")
+prefix_rule(pattern = ["git", "restore", [".", ":/"]], decision = "forbidden")
+prefix_rule(pattern = ["git", "checkout", "--", [".", ":/"]], decision = "forbidden")
+# guard:forced_worktree_remove
+prefix_rule(pattern = ["git", "worktree", "remove", ["--force", "-f", "-ff"]], decision = "forbidden")
+# guard:terraform_destroy
+prefix_rule(pattern = ["terraform", "destroy"], decision = "forbidden")
+# guard:kubectl_namespace_delete
+prefix_rule(pattern = ["kubectl", "delete", ["ns", "namespace", "namespaces"]], decision = "forbidden")
+# guard:docker_system_prune_all
+prefix_rule(pattern = ["docker", "system", "prune", ["-a", "--all", "-af", "-fa"]], decision = "forbidden")
