@@ -12,7 +12,7 @@ USER = "<!-- Put your instructions here. Setup preserves this section. -->"
 FRAGMENTS = {
     "core": "core.md", "workspaces": "workspaces.md", "guardrails": "safety.md",
     "environment": "environment.md", "shortcuts": "shortcuts.md", "skills": "skills.md",
-    "herdr": "herdr.md",
+    "herdr": "herdr.md", "memory": "memory.md",
 }
 SKILLS = ("workspace-new", "workspace-close", "workspace-refresh", "workspace-worktrees",
           "environment-status", "agent-delegation")
@@ -35,6 +35,8 @@ def render_agents(root, config):
         raise SandboxError(f"Cannot render into a non-regular file: {path}")
     fragments = root / "templates/agents-md"
     names = [name for key, name in FRAGMENTS.items() if config["modules"][key]]
+    if config["modules"]["herdr"] and config["modules"]["memory"]:
+        names.insert(names.index("herdr.md") + 1, "herdr-memory.md")
     names.extend(("change-requests.md", "language.md"))
     names.extend(agent + ".md" for agent in config["agents"]["enabled"])
     block = []

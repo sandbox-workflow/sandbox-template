@@ -6,6 +6,11 @@
         "type": "command",
         "bash": "@SANDBOX_HOOK_COMMAND@ copilot session-start",
         "timeoutSec": 5
+      },
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot memory-session-start",
+        "timeoutSec": 15
       }
     ],
     "userPromptSubmitted": [
@@ -20,6 +25,20 @@
         "type": "command",
         "bash": "@SANDBOX_HOOK_COMMAND@ copilot pre-tool",
         "timeoutSec": 5
+      }
+    ],
+    "userPromptTransformed": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot memory-prompt",
+        "timeoutSec": 15
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot memory-stop",
+        "timeoutSec": 60
       }
     ]
   }

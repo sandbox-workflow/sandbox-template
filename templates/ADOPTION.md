@@ -37,7 +37,9 @@ local paths and secret values in machine-local notes.
 | Claude Code snapshot and existing statusline integration | | | | |
 | Codex app-server quota and installed model catalog | | | | |
 | Copilot CLI catalog and quota via the optional SDK | | | | |
-| Hindsight memory | | | | |
+| Hindsight server, key reference, bank prefix and Cloud decision | | | | |
+| Memory client pin, hooks per agent and what may be stored | | | | |
+| Built-in provider memory turned off (Claude Code, Codex CLI, Copilot CLI) | | | | |
 | Notifications | | | | |
 | MCP configuration | | | | |
 | Forge helpers | | | | |

@@ -9,6 +9,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex memory-session-start",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -18,6 +27,16 @@
             "type": "command",
             "command": "@SANDBOX_HOOK_COMMAND@ codex prompt",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex memory-prompt",
+            "timeout": 15,
+            "additionalContextLimit": 6000
           }
         ]
       }
@@ -32,6 +51,17 @@
           }
         ],
         "matcher": "Bash|shell|exec_command"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex memory-stop",
+            "timeout": 60
+          }
+        ]
       }
     ]
   }

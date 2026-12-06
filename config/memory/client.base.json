@@ -1,0 +1,36 @@
+{
+  "disabled": false,
+  "optInOnly": true,
+  "resolveWorktrees": false,
+  "autoUpdate": false,
+  "codebaseSurvey": false,
+  "autoSeed": false,
+  "gitIngest": "none",
+  "autoInject": "recall",
+  "injectTimeoutMs": 8000,
+  "writeTools": false,
+  "pageRefreshEveryTurns": 1000,
+  "pages": {
+    "Component map": false,
+    "Core concepts": false,
+    "Conventions and patterns": false,
+    "Key decisions and rationale": false,
+    "Initiatives and enhancements": false
+  },
+  "retainExtractionMode": "concise",
+  "observationScopes": "shared",
+  "retainTags": ["repo:{gitProject}"],
+  "retainMetadata": {
+    "repo": "{gitProject}",
+    "bank": "{bankId}",
+    "session": "{sessionId}"
+  },
+  "maxParallelRetains": 3,
+  "defaultBankConfig": {
+    "memory_defense": {
+      "enabled": true,
+      "rules": [{"on": "sensitive_data", "action": "redact"}]
+    }
+  },
+  "logLevel": "warn"
+}

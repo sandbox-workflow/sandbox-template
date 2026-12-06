@@ -33,10 +33,10 @@ and should record which one it used.
 ## Shared policy and machine configuration
 
 The shared TOML contains team choices. The ignored local TOML holds machine
-identity, an optional state home and secret values for future modules. The
+identity, an optional state home and references to secrets. The
 loader reads shared values first and overlays known local values. The
-`machine` and `secrets` tables and `herdr.session` belong only to the local
-layer. Shell initialization excludes the secrets table. Declare only inputs
+`machine` and `secrets` tables, `herdr.session`, and the memory server, key
+reference and Cloud opt-in belong only to the local layer. Shell initialization excludes the secrets table. Declare only inputs
 that cannot be derived. The loader computes the root and cache paths and
 prints shell-quoted exports.
 The agent adapters use their respective native configuration formats.
@@ -84,3 +84,17 @@ and the installed model catalogs come from their respective CLI interfaces.
 Each source has a status because it can fail or age independently. The
 lead combines this evidence with the team policy and user authorization
 before choosing a provider, model, effort, and launch time.
+
+## Remembering across sessions and providers
+
+With the [memory module](../modules/memory/MODULE.md), all selected CLIs use
+one self-hosted Hindsight server in place of their built-in memories. Banks
+follow the workspace boundary. A workspace session retains to its
+workspace's bank. The root coordinates many workspaces, so it stores only
+verified notes written on purpose. Temporary workspaces and canonical
+repositories are left out.
+
+Memory says what was true or decided at the time. Git, the code and
+`AGENTS.md` say what holds now. Move a lesson that should always apply into
+`AGENTS.md`. A bank name is a label for organizing memory. The server and its
+keys decide who can read it.

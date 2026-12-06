@@ -49,6 +49,7 @@ use `scripts/workspace-worktree-new.sh` from inside that workspace.
 - [Dotfiles](modules/dotfiles/MODULE.md) and [command shortcuts](modules/shortcuts/MODULE.md)
 - [Shared AGENTS.md](modules/agents-md/MODULE.md) and [skills](modules/skills/MODULE.md)
 - Optional [Herdr terminals](modules/herdr/MODULE.md) and [delegation](modules/delegation/MODULE.md) for shared task specs, capacity reports, and model selection
+- Optional [shared memory](modules/memory/MODULE.md) across all three CLIs on a Hindsight server you host, with one bank per workspace
 
 The adoption checklist also lists the planned modules so users can record
 their future choices. Run `tests/run.sh` for the offline suite.

@@ -7,8 +7,9 @@ import shutil
 import sys
 import tempfile
 
-from claude_settings import write_workspace_settings
+from claude_settings import write_project_settings
 from config import cli, load_config, sandbox_root, SandboxError
+from memory import follow_lifecycle
 from workspaces import (
     MANIFEST, ancestor, atomic_write, branch_valid, canonical_repo, clean_checkout,
     current_group, current_workspace, default_branch, directory, fetch, git, group_name,
@@ -138,7 +139,7 @@ def workspace_new(root, config, args):
                   "repositories": ", ".join(specs), "description": " ".join(args.describe.split())}
         text = re.sub(r"\{\{(\w+)\}\}", lambda match: fields[match[1]], template)
         atomic_write(workspace / "AGENTS.md", text)
-        write_workspace_settings(workspace, config)
+        write_project_settings(workspace, config)
         group.mkdir()
         (workspace / "tmp").mkdir()
     except (OSError, ValueError, KeyError, SandboxError):
@@ -357,6 +358,9 @@ def main():
         raise SandboxError("Enable modules.workspaces to run workspace lifecycle commands")
     with sandbox_lock(root):
         function(*fixed, args)
+        if command in {"workspace-new", "workspace-clean"} or (
+                command in {"workspace-close", "workspace-refresh"} and args.action in {"remove", "apply"}):
+            follow_lifecycle(root, config)
 
 
 if __name__ == "__main__":
