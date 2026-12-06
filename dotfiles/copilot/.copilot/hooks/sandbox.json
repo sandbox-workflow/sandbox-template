@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot session-start",
+        "timeoutSec": 5
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot prompt",
+        "timeoutSec": 5
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "@SANDBOX_HOOK_COMMAND@ copilot pre-tool",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+# Copy to sandbox.local.toml with permissions 0600.
+[machine]
+environment_name = "dev"
+# state_home = "/absolute/path/to/state"
+
+[secrets]
+# Reserved for modules adopted later. Phase 1 never exports these values.
+# webhook_url = "https://example.com/hooks/local"
+# source = "your-local-secret-provider"

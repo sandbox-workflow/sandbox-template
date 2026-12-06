@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex session-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex prompt",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "@SANDBOX_HOOK_COMMAND@ codex pre-tool",
+            "timeout": 5
+          }
+        ],
+        "matcher": "Bash|shell|exec_command"
+      }
+    ]
+  }
+}

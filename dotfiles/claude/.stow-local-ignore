@@ -1,0 +1,5 @@
+# Additional boundaries for runtime material. Only the approved settings
+# files are copied into the generated package by setup.sh.
+(^|/)(\.git|\.stow-local-ignore|sessions|history|logs|cache|caches|plugins)(/|$)
+(^|/)([^/]*credentials[^/]*|auth\.json|\.env[^/]*|[^/]*\.local\.[^/]*)(/|$)
+(^|/)README(\.[^/]*)?$
