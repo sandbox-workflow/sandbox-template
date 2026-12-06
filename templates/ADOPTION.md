@@ -1,0 +1,42 @@
+# Sandbox adoption
+
+- Template version (tag or commit):
+- Date:
+- Target platform:
+- Enabled agents:
+
+For every row record `adopted`, `customized`, `not adopted`, or `deferred`.
+Include a reason even for skipped or planned features. Record the template
+version for each row so independent module updates remain traceable. Keep
+local paths and secret values in machine-local notes.
+
+| Mechanism or module | Status | Reason or customization | Template version | Verification |
+| --- | --- | --- | --- | --- |
+| Core layout and root discovery | | | | |
+| Two-layer TOML and environment exports | | | | |
+| Shared package caches | | | | |
+| Locale and model policy | | | | |
+| Root routing and maintenance workspace | | | | |
+| Workspace manifests and resource allocation | | | | |
+| Canonical repositories and worktree groups | | | | |
+| Workspace close, clean and scoped refresh | | | | |
+| Generic shell guardrails and Codex rules | | | | |
+| Optional infrastructure guard switches | | | | |
+| Environment diagnostics and adapter hooks | | | | |
+| Stow dotfiles, import and backup | | | | |
+| Shared AGENTS.md and workspace guidance | | | | |
+| Shared skills and generated copies | | | | |
+| Command shortcuts and launch permissions | | | | |
+| Change-request policy | | | | |
+| Herdr orchestration | | | | |
+| Delegation and capacity policy | | | | |
+| Hindsight memory | | | | |
+| Notifications | | | | |
+| MCP configuration | | | | |
+| Forge helpers | | | | |
+| Sandbox command | | | | |
+
+## Follow-up
+
+Record remaining verification, review or migration work and the conditions
+for revisiting deferred modules.

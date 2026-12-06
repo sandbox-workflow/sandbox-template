@@ -1,0 +1,69 @@
+# Working model
+
+## Root, workspace and checkout group
+
+The sandbox root registers repositories and owns shared layout and policies.
+A workspace describes an area of responsibility and holds any needed project
+repositories. Start implementation in the workspace that owns the request.
+To change the sandbox itself, register its repository and work on a branch
+inside the configured maintenance workspace, then submit a change request.
+
+```text
+sandbox/
+  config/sandbox.toml
+  sandbox.local.toml
+  repos/web-app/
+  workspaces/web/
+    .workspace.json
+    AGENTS.md
+    worktrees/web-app/
+    worktrees-parallel/web-app/
+    tmp/
+  cache/
+  tmp/
+```
+
+The sandbox repository versions the workspace manifest and durable guidance.
+Canonical repositories are bare Git stores. Checkouts share their refs and
+configuration. Other resources like port and database allocations are shared
+at workspace level. For simultaneous services, choose distinct assignments
+inside that block. A task can select any group that has the needed checkouts
+and should record which one it used.
+
+## Shared policy and machine configuration
+
+The shared TOML contains team choices. The ignored local TOML holds machine
+identity, an optional state home and secret values for future modules. The
+loader reads shared values first and overlays known local values. The
+`machine` and `secrets` tables belong only to the local layer. Phase 1 never
+exports the secrets table. Declare only inputs that cannot be derived. The
+loader computes the root and cache paths and prints shell-quoted exports.
+The agent adapters use their respective native configuration formats.
+
+## Changes, refresh and removal
+
+Feature branches and change requests carry changes to the project's default
+branch. Each project determines its review and merge rules. Refresh fetches
+origin and preflights the sandbox root and exactly one selected group. It
+fast-forwards default branch checkouts and can switch back to the default
+branch after it proves a task's changes have been integrated. It retains
+the local feature branch. If the default branch is held elsewhere, Git needs
+that worktree to release the branch before it can be used in another group.
+
+Clean and close check every registered checkout in the target workspace.
+They verify Git state and preservation in fetched origin refs or the
+default branch's tree. Persistent workspace metadata must be committed and
+pushed, and ignored scratch directories are disposable. `temp-` workspaces
+keep their metadata out of the sandbox history. Use `repo-sync.sh` to
+refresh remote-tracking refs before inspecting cleanup when origin moved.
+Lifecycle locks serialize the provided scripts. Coordinate other shell,
+editor and agent work separately.
+
+## Execution context and guardrails
+
+The configured environment name describes a logical environment, like
+`dev`. A substrate observation describes where the current process is
+running. A Herdr terminal marker identifies its frontend. Remote client
+details are unavailable from that marker alone. Hook outputs and guard
+decisions are best-effort diagnostic and UX signals. The operating system,
+agent permissions, and project access rules enforce authorization.
