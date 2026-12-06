@@ -41,5 +41,6 @@ worktree。
 - [操作防護](modules/guardrails/MODULE.md)與[環境辨識](modules/environment/MODULE.md)
 - [Dotfiles](modules/dotfiles/MODULE.md)與[命令捷徑](modules/shortcuts/MODULE.md)
 - [共用 AGENTS.md](modules/agents-md/MODULE.md)與[技能](modules/skills/MODULE.md)
+- 選用 [Herdr 終端](modules/herdr/MODULE.md)與[任務委派](modules/delegation/MODULE.md)，透過共享規格交接任務，並依負載、配額與模型政策安排工作。
 
 可用 `tests/run.sh` 執行離線測試。[MIT 授權](LICENSE)

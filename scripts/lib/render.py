@@ -12,9 +12,10 @@ USER = "<!-- Put your instructions here. Setup preserves this section. -->"
 FRAGMENTS = {
     "core": "core.md", "workspaces": "workspaces.md", "guardrails": "safety.md",
     "environment": "environment.md", "shortcuts": "shortcuts.md", "skills": "skills.md",
+    "herdr": "herdr.md",
 }
 SKILLS = ("workspace-new", "workspace-close", "workspace-refresh", "workspace-worktrees",
-          "environment-status")
+          "environment-status", "agent-delegation")
 MIRRORS = (".claude/skills", ".github/skills")
 SKILL_STAMP = re.compile(r"\n<!-- Sandbox skill source: ([0-9a-f]{64}) -->\n\Z")
 
@@ -37,9 +38,17 @@ def render_agents(root, config):
     names.extend(("change-requests.md", "language.md"))
     names.extend(agent + ".md" for agent in config["agents"]["enabled"])
     block = []
+    herdr = config["herdr"]
     substitutions = {
         **config["locale"], "maintenance_workspace": config["workspaces"]["maintenance_workspace"],
         "default_branch": config["git"]["default_branch"], "merge_policy": config["git"]["merge_policy"],
+        "recommended_sessions": str(herdr["recommended_sessions"]),
+        "max_sessions": str(herdr["max_sessions"]),
+        "launch_authorization": (
+            "Ask the user for permission before launching."
+            if herdr["ask_before_launch"] else
+            "The lead may launch without a separate question under these conditions."
+        ),
         "model_policy": "\n".join(
             f"- {agent}: models requiring authorization: "
             f'{", ".join(config["agents"][agent]["models_requiring_authorization"]) or "none"}; '

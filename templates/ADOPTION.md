@@ -31,8 +31,12 @@ local paths and secret values in machine-local notes.
 | Shared skills and generated copies | | | | |
 | Command shortcuts and launch permissions | | | | |
 | Change-request policy | | | | |
-| Herdr orchestration | | | | |
-| Delegation and capacity policy | | | | |
+| Herdr Core pin, session selection and shell export | | | | |
+| Herdr launch authorization, session limits and shared spec workflow | | | | |
+| Delegation skill, provider launch modes, model and effort policy | | | | |
+| Claude Code snapshot and existing statusline integration | | | | |
+| Codex app-server quota and installed model catalog | | | | |
+| Copilot CLI catalog and quota via the optional SDK | | | | |
 | Hindsight memory | | | | |
 | Notifications | | | | |
 | MCP configuration | | | | |

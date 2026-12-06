@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
+import time
 import unittest
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -34,6 +36,18 @@ class SandboxTest(unittest.TestCase):
                     and key not in {"CLAUDE_PROJECT_DIR", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "COPILOT_HOME"}}
         self.env.update(GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1",
                         GIT_ALLOW_PROTOCOL="file", GIT_TERMINAL_PROMPT="0")
+
+    def fake_bin(self, name, program):
+        directory = self.scratch / "test-bin"
+        directory.mkdir(exist_ok=True)
+        path = directory / name
+        path.write_text(textwrap.dedent(program).lstrip())
+        path.chmod(0o755)
+        self.env["PATH"] = f"{directory}:{os.environ['PATH']}"
+        return path
+
+    def capacity(self, *args, **kwargs):
+        return json.loads(self.script("agent-capacity.sh", *args, **kwargs).stdout)
 
     def run_command(self, argv, *, cwd=None, env=None, expect=0, payload=None):
         result = subprocess.run(
@@ -405,7 +419,7 @@ webhook_url = "https://example.com/fake-private-secret"
     def test_canonical_and_generated_skill_directories(self):
         canonical = self.root / ".agents/skills"
         sources = sorted(canonical.glob("*/SKILL.md"))
-        self.assertEqual(len(sources), 5)
+        self.assertEqual(len(sources), 6)
         for dir_name in (".claude/skills", ".github/skills"):
             for source in sources:
                 mirror = self.root / dir_name / source.parent.name / source.name
@@ -491,12 +505,337 @@ webhook_url = "https://example.com/fake-private-secret"
             executable.chmod(0o755)
             env = {"PATH": f"{binary_dir}:{self.env['PATH']}"}
             self.local(f'[agents.{agent}]\nlaunch_mode = "normal"\n')
-            result = self.script("bin/sandbox-" + agent, "hello", env=env)
-            self.assertEqual(result.stdout, "hello\n")
+            flags = (['-m', 'example-model', '-c', 'model_reasoning_effort=high'] if agent == 'codex'
+                     else ['--model', 'example-model', '--effort', 'high'])
+            prompt = ['-i', 'hello'] if agent == 'copilot' else ['hello']
+            args = flags + prompt
+            result = self.script("bin/sandbox-" + agent, *args, env=env)
+            self.assertEqual(result.stdout.splitlines(), args)
             self.script("bin/sandbox-" + agent, bypass, env=env, expect=1)
             self.local(f'[agents.{agent}]\nlaunch_mode = "bypass"\n')
-            result = self.script("bin/sandbox-" + agent, "hello", env=env)
-            self.assertEqual(result.stdout, bypass + "\nhello\n")
+            result = self.script("bin/sandbox-" + agent, *args, env=env)
+            self.assertEqual(result.stdout.splitlines(), [bypass, *args])
+
+    def test_herdr_and_delegation_schema(self):
+        shared = self.root / "config/sandbox.toml"
+        original = shared.read_text()
+        shared.write_text(original.replace("[herdr]", '[herdr]\nsession = "work"'))
+        self.assertIn("belongs in sandbox.local.toml", self.script("sandbox-env.sh", expect=1).stderr)
+        shared.write_text(original)
+        for toml, message in (
+            ("[herdr]\nmax_sessions = true", "expected int"),
+            ('[herdr]\nsession = "../wrong"', "herdr.session must use"),
+            ("[herdr]\nrecommended_sessions = 5", "herdr session limits"),
+            ("[delegation]\nclaude_snapshot_max_age_seconds = 0", "must be positive"),
+            ('[delegation]\ncopilot_sdk = "true"', "expected bool"),
+        ):
+            with self.subTest(toml=toml):
+                self.local(toml)
+                self.assertIn(message, self.script("sandbox-env.sh", expect=1).stderr)
+
+    def test_herdr_fragment_follows_module_and_policy(self):
+        agents_md = self.root / "AGENTS.md"
+        self.script("render-agents.sh")
+        self.assertNotIn("## Herdr agents", agents_md.read_text())
+        self.local("[modules]\nherdr = true\n")
+        self.script("render-agents.sh")
+        first = agents_md.read_text()
+        self.assertIn("## Herdr agents", first)
+        self.assertIn("Ask the user for permission before launching", first)
+        self.assertIn("up to 4", first)
+        self.local(
+            "[modules]\nherdr = true\n[herdr]\nask_before_launch = false\n"
+            "recommended_sessions = 3\nmax_sessions = 5\n"
+        )
+        self.script("render-agents.sh")
+        self.assertIn("without a separate question", agents_md.read_text())
+        self.assertIn("up to 5", agents_md.read_text())
+        self.local("[modules]\nherdr = false\n")
+        self.script("render-agents.sh")
+        self.assertNotIn("## Herdr agents", agents_md.read_text())
+
+    def test_herdr_wrappers_and_optional_shell_export(self):
+        self.fake_bin("hc", """
+            #!/usr/bin/env python3
+            import json, os, sys
+            print(json.dumps([sys.argv[1:], os.getenv("HC_SESSION"),
+                              os.getenv("HC_SOCKET"), os.getenv("HC_TERMINAL_ID")]))
+        """)
+        foreign = {"HC_SESSION": "other", "HC_SOCKET": "/other/socket", "HC_TERMINAL_ID": "t9"}
+        self.script("bin/sandbox-herdr", "ls", env=foreign, expect=1)
+        self.local('[modules]\nherdr = true\n[herdr]\nsession = "work"\n')
+        for shortcut, flags in (
+            ("sandbox-herdr", []), ("sandbox-herdr-bg", ["run", "--bg"]),
+            ("sandbox-herdr-outlive", ["run", "--bg", "--outlive-parent"]),
+        ):
+            with self.subTest(shortcut=shortcut):
+                result = self.script(f"bin/{shortcut}", "--", "test command", env=foreign)
+                self.assertEqual(json.loads(result.stdout),
+                                 [flags + ["--", "test command"], "work", None, None])
+
+        script = 'source "$1" && printf "%s\\n" "$HC_SESSION" "$HC_SOCKET" "$HC_TERMINAL_ID"'
+        args = ["bash", "-c", script, "sandbox", self.root / "scripts/shell/sandbox-shell-init.sh"]
+        self.assertEqual(self.run_command(args, env=foreign).stdout.splitlines(),
+                         ["other", "/other/socket", "t9"])
+        enabled = '[herdr]\nsession = "work"\nexport_session = true\n'
+        self.local("[modules]\nherdr = true\n" + enabled)
+        self.assertEqual(self.run_command(args, env=foreign).stdout.splitlines(), ["work", "", ""])
+        self.local(enabled)
+        self.assertEqual(self.run_command(args, env=foreign).stdout.splitlines(),
+                         ["other", "/other/socket", "t9"])
+
+    def test_herdr_load_excludes_lead_and_skips_unconfigured_core(self):
+        self.fake_bin("hc", """
+            #!/usr/bin/env python3
+            import json, os, sys
+            from pathlib import Path
+            Path(os.environ["FIXTURE_HC_TRACE"]).touch()
+            assert os.environ["HC_SESSION"] == "work"
+            assert sys.argv[1:] == ["ls", "--json"]
+            print(json.dumps({"terminals": [
+                {"address": "t1", "agent": "codex", "state": "live", "status": "working"},
+                {"address": "t2", "agent": "claude-code", "state": "live", "status": "working"},
+                {"address": "t3", "agent": "claude-code", "state": "live", "status": "done"},
+                {"address": "t4", "agent": "copilot", "state": "live", "status": "blocked"},
+                {"address": "t5", "agent": "codex", "state": "live", "status": "pending"},
+                {"address": "t6", "agent": "codex", "state": "finished", "status": "done"},
+                {"address": "t7", "agent": None, "state": "live", "status": "idle",
+                 "cwd": "fixture-private-cwd", "argv": ["fixture-private-argument"]},
+            ]}))
+        """)
+        trace = self.scratch / "hc-trace"
+        env = {"FIXTURE_HC_TRACE": str(trace), "HC_SESSION": "work", "HC_TERMINAL_ID": "t1"}
+        base = "[modules]\nherdr = true\ndelegation = true\n[agents]\nenabled = []\n"
+        self.local(base)
+        self.assertEqual(self.capacity(env=env)["herdr"]["reason"], "no_configured_core")
+        self.assertFalse(trace.exists())
+        self.local(base + '[herdr]\nsession = "work"\n')
+        report = self.capacity(env=env)
+        self.assertTrue(trace.exists())
+        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["policy"]["max_sessions"], 4)
+        load = report["herdr"]
+        self.assertTrue(load["lead_excluded"])
+        self.assertEqual(load["status"], "ok")
+        self.assertEqual(load["counts"]["codex"], {"working": 0, "done": 0, "blocked": 0, "unknown": 1})
+        self.assertEqual(load["counts"]["claude"], {"working": 1, "done": 1, "blocked": 0, "unknown": 0})
+        self.assertEqual(load["counts"]["copilot"]["blocked"], 1)
+        self.assertEqual(load["counts"]["other"]["done"], 1)
+        self.assertNotIn("fixture-private", json.dumps(report))
+        missing = self.capacity("capacity", "--lead", "t0", env=env)["herdr"]
+        self.assertEqual(missing["status"], "partial")
+        self.assertFalse(missing["lead_excluded"])
+
+    def test_claude_snapshot_refresh_and_expiry(self):
+        self.local('[modules]\ndelegation = true\n[agents]\nenabled = ["claude"]\n')
+        snapshot = self.root / ".sandbox-runtime/claude-quota/snapshot.json"
+
+        def quota():
+            return self.capacity()["providers"]["claude"]
+
+        self.assertEqual(quota()["reason"], "snapshot_missing")
+        self.script("claude-quota-snapshot.sh", payload="{}")
+        self.assertFalse(snapshot.exists())
+        now = int(time.time())
+        data = {"rate_limits": {
+            "five_hour": {"used_percentage": 40, "resets_at": now + 600, "other": "fixture-secret"},
+            "unrelated": {"used_percentage": 100, "resets_at": now},
+        }, "transcript_path": "fixture-secret"}
+        self.assertEqual(self.script("claude-quota-snapshot.sh", payload=json.dumps(data)).stdout, "")
+        self.assertEqual(snapshot.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(snapshot.stat().st_mode & 0o777, 0o600)
+        self.assertEqual((snapshot.parent / "write.lock").stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("fixture-secret", snapshot.read_text())
+        original = snapshot.stat().st_ino
+        self.script("claude-quota-snapshot.sh", payload=json.dumps(data))
+        self.assertEqual(snapshot.stat().st_ino, original)
+        self.assertEqual(quota()["status"], "ok")
+        self.assertEqual(quota()["windows"]["five_hour"]["remaining_percent"], 60)
+        self.assertIsNone(quota()["windows"]["seven_day"])
+
+        data["rate_limits"]["five_hour"]["used_percentage"] = 45
+        self.script("claude-quota-snapshot.sh", payload=json.dumps(data))
+        self.assertNotEqual(snapshot.stat().st_ino, original)
+        record = json.loads(snapshot.read_text())
+        record["written_at"] = now - 60
+        snapshot.write_text(json.dumps(record))
+        self.script("claude-quota-snapshot.sh", payload=json.dumps(data))
+        self.assertGreaterEqual(json.loads(snapshot.read_text())["written_at"], now)
+
+        for age, status in ((901, "stale"), (1, "ok")):
+            record["written_at"] = now - age
+            snapshot.write_text(json.dumps(record))
+            observed = quota()
+            self.assertEqual(observed["status"], status)
+            self.assertGreaterEqual(observed["age_seconds"], age)
+            self.assertEqual(observed["remaining_is_upper_bound"], status == "stale")
+
+        record["rate_limits"]["five_hour"]["resets_at"] = now
+        snapshot.write_text(json.dumps(record))
+        observed = quota()
+        self.assertEqual(observed["reason"], "window_reset")
+        self.assertIsNone(observed["windows"]["five_hour"])
+        snapshot.write_text('{"schema_version":2}')
+        self.assertEqual(quota()["reason"], "snapshot_invalid")
+
+    def test_delegation_preserves_existing_statusline(self):
+        state = self.scratch / "cli-home"
+        self.local(f'[modules]\ndelegation = true\n[machine]\nstate_home = "{state}"\n')
+        settings = state / ".claude/settings.json"
+        settings.parent.mkdir(parents=True)
+        statusline = b'{"statusLine":{"type":"command","command":"existing-statusline"}}\n'
+        settings.write_bytes(statusline)
+        self.script("setup.sh")
+        self.script("claude-quota-snapshot.sh", payload="{}")
+        self.assertEqual(settings.read_bytes(), statusline)
+        root_settings = self.root / ".claude/settings.json"
+        self.assertNotIn("statusLine", json.loads(root_settings.read_text()))
+
+    def test_codex_protocol_and_visible_model_policy(self):
+        self.fake_bin("codex", """
+            #!/usr/bin/env python3
+            import json, os, sys, time
+            if sys.argv[1:] == ["app-server"]:
+                handshake = json.loads(input())
+                assert handshake["method"] == "initialize"
+                print(json.dumps({"id": handshake["id"], "result": {"identity": "fixture-secret"}}), flush=True)
+                assert json.loads(input())["method"] == "initialized"
+                quota = json.loads(input())
+                assert quota["method"] == "account/rateLimits/read"
+                print(json.dumps({"method": "ignored/server/notice", "params": {"secret": "fixture-secret"}}))
+                if os.environ.get("FIXTURE_RPC_ERROR"):
+                    print(json.dumps({"id": quota["id"], "error": {"message": "fixture-secret"}}), flush=True)
+                else:
+                    reset = int(time.time()) + 900
+                    bucket = {
+                        "primary": {"usedPercent": 70, "windowDurationMins": 10080, "resetsAt": reset},
+                        "secondary": {"usedPercent": 20, "windowDurationMins": 300, "resetsAt": reset},
+                    }
+                    print(json.dumps({"id": quota["id"], "result": {
+                        "rateLimitsByLimitId": {"codex": bucket},
+                    }}), flush=True)
+            elif sys.argv[1:] == ["debug", "models"]:
+                print(json.dumps({"models": [
+                    {"slug": "visible", "visibility": "list", "display_name": "fixture-secret",
+                     "supported_reasoning_levels": [{"effort": "low"}, {"effort": "ultra"}]},
+                    {"slug": "hidden", "visibility": "hide", "supported_reasoning_levels": [{"effort": "low"}]},
+                ]}))
+            else:
+                raise AssertionError(sys.argv)
+        """)
+        base = '[modules]\ndelegation = true\n[agents]\nenabled = ["claude", "codex", "copilot"]\n'
+        self.local(base)
+        report = self.capacity()
+        self.assertNotIn("fixture-secret", json.dumps(report))
+        self.assertEqual(report["providers"]["claude"]["reason"], "snapshot_missing")
+        self.assertEqual(report["providers"]["copilot"]["reason"], "copilot_sdk_disabled")
+        codex = report["providers"]["codex"]
+        self.assertEqual(codex["status"], "ok")
+        self.assertEqual(codex["windows"]["five_hour"]["remaining_percent"], 80)
+        self.assertEqual(codex["windows"]["seven_day"]["remaining_percent"], 30)
+        failed = self.capacity(env={"FIXTURE_RPC_ERROR": "1"})
+        self.assertEqual(failed["providers"]["codex"]["reason"], "rpc_error")
+        self.assertNotIn("fixture-secret", json.dumps(failed))
+        models = self.capacity("models", "codex")["providers"]["codex"]["models"]
+        self.assertEqual([entry["model"] for entry in models], ["visible"])
+        self.assertEqual(models[0]["forbidden_efforts"], ["ultra"])
+        self.assertNotIn("fixture-secret", json.dumps(models))
+        self.assertEqual(self.capacity("check", "codex", "visible", "ultra", expect=1)["decision"], "forbidden")
+        self.assertEqual(self.capacity("check", "codex", "hidden", "low", expect=1)["decision"], "unsupported")
+        self.assertEqual(self.capacity("check", "codex", "visible", "high", expect=1)["decision"], "unsupported")
+        self.assertEqual(self.capacity("check", "codex", "visible", "low")["decision"], "allowed")
+        self.local(base + '[agents.codex]\nmodels_requiring_authorization = ["VISIBLE"]\n')
+        self.assertEqual(self.capacity("check", "codex", "visible", "low", expect=1)["decision"],
+                         "authorization_required")
+
+    def test_claude_catalog_uses_only_isolated_initialize_and_matches_aliases(self):
+        self.fake_bin("claude", """
+            #!/usr/bin/env python3
+            import json, sys
+            assert sys.argv[1:] == [
+                "-p", "--input-format", "stream-json", "--output-format", "stream-json",
+                "--verbose", "--no-session-persistence", "--safe-mode", "--strict-mcp-config",
+                "--setting-sources", "",
+            ]
+            request = json.loads(input())
+            assert request["type"] == "control_request" and request["request"] == {"subtype": "initialize"}
+            assert not sys.stdin.read()
+            print(json.dumps({"type": "control_response", "response": {
+                "request_id": request["request_id"], "subtype": "success", "response": {"models": [
+                    {"value": "large", "resolvedModel": "large-v1", "supportedEffortLevels": ["low"]},
+                ]},
+            }}))
+        """)
+        self.local('[modules]\ndelegation = true\n[agents]\nenabled = ["claude"]\n'
+                   '[agents.claude]\nmodels_requiring_authorization = ["large-v1"]\n')
+        self.assertEqual(self.capacity("check", "claude", "large", "low", expect=1)["decision"],
+                         "authorization_required")
+
+    @unittest.skipUnless(shutil.which("node"), "Node is optional for the Copilot SDK fixture")
+    def test_copilot_sdk_opt_in_and_rpc_allowlist(self):
+        self.fake_bin("copilot", """
+            #!/bin/sh
+            exit 12
+        """)
+        trace = self.scratch / "sdk-trace"
+        env = {"FIXTURE_SDK_TRACE": str(trace)}
+        base = '[modules]\ndelegation = true\n[agents]\nenabled = ["copilot"]\n'
+        self.local(base)
+        self.assertEqual(self.capacity(env=env)["providers"]["copilot"]["reason"], "copilot_sdk_disabled")
+        self.assertFalse(trace.exists())
+        self.local(base + "[delegation]\ncopilot_sdk = true\n")
+        self.assertEqual(self.capacity(env=env)["providers"]["copilot"]["reason"], "copilot_sdk_not_installed")
+        self.assertFalse(trace.exists())
+
+        prefix = self.root / ".sandbox-runtime/copilot-sdk/node_modules/@github/copilot-sdk"
+        prefix.mkdir(parents=True)
+        manifest = prefix / "package.json"
+        manifest.write_text('{"version":"1.0.0"}')
+        self.assertEqual(self.capacity(env=env)["providers"]["copilot"]["reason"], "copilot_sdk_version_mismatch")
+        manifest.write_text('{"version":"1.0.34"}')
+        (prefix / "index.js").write_text(textwrap.dedent("""
+            const { appendFileSync } = require("node:fs");
+            const assert = require("node:assert/strict");
+            async function fakeServer(method) {
+                appendFileSync(process.env.FIXTURE_SDK_TRACE, method + "\\n");
+                switch (method) {
+                    case "connect":
+                    case "ping":
+                        return {};
+                    case "models.list":
+                        return [
+                            { id: "listed", supportedReasoningEfforts: ["low"], name: "fixture-secret" },
+                            { id: "disallowed", policy: { state: "disabled" } },
+                        ];
+                    case "account.getQuota":
+                        return { quotaSnapshots: { premium_interactions: {
+                            remainingPercentage: 80, resetDate: "2099-01-01T00:00:00Z",
+                        } }, identity: "fixture-secret" };
+                    default:
+                        throw new Error("Unexpected method " + method);
+                }
+            }
+            exports.RuntimeConnection = { forStdio(options) { return options; } };
+            exports.CopilotClient = class {
+                constructor(options) {
+                    assert.equal(options.useLoggedInUser, true);
+                    assert.ok(options.connection.path.endsWith("/copilot"));
+                    this.rpc = { account: { getQuota: () => fakeServer("account.getQuota") } };
+                }
+                async start() { await fakeServer("connect"); }
+                async listModels() { return fakeServer("models.list"); }
+                async stop() { appendFileSync(process.env.FIXTURE_SDK_TRACE, "closed\\n"); }
+            };
+        """))
+        quota = self.capacity(env=env)["providers"]["copilot"]
+        self.assertEqual(quota["status"], "ok")
+        self.assertEqual(quota["windows"]["premium_interactions"]["remaining_percent"], 80)
+        catalog = self.capacity("models", "copilot", env=env)["providers"]["copilot"]
+        self.assertEqual(catalog["status"], "ok")
+        self.assertEqual([item["model"] for item in catalog["models"]], ["listed"])
+        self.assertNotIn("fixture-secret", json.dumps([quota, catalog]))
+        self.assertEqual(trace.read_text().splitlines(),
+                         ["connect", "account.getQuota", "closed", "connect", "models.list", "closed"])
 
 
 if __name__ == "__main__":

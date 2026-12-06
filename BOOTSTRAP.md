@@ -39,8 +39,8 @@ installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
 | [AGENTS.md](modules/agents-md/MODULE.md) | Shared instructions and local guidance |
 | [Skills](modules/skills/MODULE.md) | Canonical source and per-agent copies |
 | [Shortcuts](modules/shortcuts/MODULE.md) | Shell setup and agent launch permissions |
-| [Herdr](modules/herdr/MODULE.md) | Planned |
-| [Delegation](modules/delegation/MODULE.md) | Planned |
+| [Herdr](modules/herdr/MODULE.md) | Pinned Core, machine-local session, shell export, launch authorization and capacity cap |
+| [Delegation](modules/delegation/MODULE.md) | Provider and model policy, Claude statusline snapshot, optional Copilot SDK and handoff skill |
 | [Memory](modules/memory/MODULE.md) | Planned |
 | [Notifications](modules/notify/MODULE.md) | Planned |
 | [MCP](modules/mcp/MODULE.md) | Planned |
@@ -59,6 +59,10 @@ installation paths, mark that CLI's hooks as not adopted in `ADOPTION.md`.
    config produced by the template before trusting the agent hooks. Address any
    setup warnings about missing user hooks using the installation method the
    user chose. Verify Claude Code hooks from a registered workspace.
+   For Herdr, verify the selected Core. For delegation, review capacity and
+   catalog results for each enabled provider. Preserve any current Claude
+   statusline. Confirm a standalone statusline setting or opt-in Copilot SDK
+   installation with the user before changing their machine.
 3. Run `tests/run.sh` locally. Use the adopted workspace and CLI paths to
    verify their behavior in the actual environment. Record anything you
    could only verify with the offline fixtures or have to defer.
